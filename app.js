@@ -488,7 +488,7 @@
 
   function soundLabel() {
     var b = $("sound-toggle"), st = window.CRUNCH.soundState();
-    b.hidden = false; b.textContent = st === "on" ? "Sound on" : st === "off" ? "Sound off" : "Click for sound"; b.setAttribute("aria-pressed", st !== "off");
+    b.hidden = false; b.textContent = st === "on" ? "Sound on" : st === "off" ? "Sound off" : (window.matchMedia("(pointer: coarse)").matches ? "Tap for sound" : "Click for sound"); b.setAttribute("aria-pressed", st !== "off");
   }
   function wire() {
     soundLabel();
@@ -502,5 +502,6 @@
   }
   if (window.CRUNCH) wire(); else document.addEventListener("crunch-ready", wire, { once: true });
 
+  if (window.matchMedia("(pointer: coarse)").matches) { var cue = document.querySelector(".hero-cue span"); if (cue) cue.textContent = "Tap a crisp to crack it, scroll to dig in"; }
   fillBagSelect(""); renderRadios(); liveScores(); renderAll(); renderMine(); watch();
 })();

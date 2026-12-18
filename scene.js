@@ -607,8 +607,8 @@
       c.u = range(-1.25, 1.25); c.w = range(-1.2, 1.2); c.z = range(-17, -1.4); c.s = range(0.7, 1.25); c.fly = true;
     } else if (roll < 0.54) {          // ends up floating in front, clear of the words
       do { c.u = range(-1.15, 1.15); c.w = range(-0.78, 1.15); }
-      while (Math.abs(c.u) < (portrait ? 1.3 : 0.9) && c.w < 0.66 && c.w > -0.6);
-      c.z = range(0.8, 6.5); c.s = range(0.42, 0.8); c.fly = true;
+      while (Math.abs(c.u) < (portrait ? 1.4 : 0.9) && c.w < (portrait ? 0.9 : 0.66) && c.w > (portrait ? -0.8 : -0.6));
+      c.z = range(0.8, portrait ? 3.2 : 6.5); c.s = portrait ? range(0.34, 0.58) : range(0.42, 0.8); c.fly = true;   // on a narrow screen near crisps are huge, so they stay small and further off
     } else {                           // stays in the heap
       c.u = range(-1.25, 1.25);
       c.w = -1.2 + Math.pow(rnd(), 1.5) * (0.48 + 0.2 * Math.abs(c.u));
@@ -871,8 +871,11 @@
   /* ---------- sizing ---------- */
   var halfW0 = 1, halfH0 = 1, titleW = 1, titleH = 1, restY = 0, impactW = -0.4;
   var FLOOR_Z = TOP ? -0.25 : 0;         // top-down: the headline comes to rest on the crisps
+  var lastW = 0, lastH = 0, VH = window.innerHeight;
   function resize() {
-    var w = window.innerWidth, h = window.innerHeight;
+    var w = window.innerWidth, h = canvas.clientHeight || window.innerHeight;   // the canvas is as tall as the screen with the toolbars away, so it does not jump when they slide
+    if (w === lastW && h === lastH) return;
+    lastW = w; lastH = h; VH = h;
     renderer.setSize(w, h, false);
     if (composer) composer.setSize(w, h);
     uTexel.value.set(1 / w, 1 / h);
@@ -908,7 +911,7 @@
   var pointer = { x: 0, y: 0, tx: 0, ty: 0, active: false };
   window.addEventListener("pointermove", function (e) {
     pointer.tx = (e.clientX / window.innerWidth) * 2 - 1;
-    pointer.ty = -((e.clientY / window.innerHeight) * 2 - 1);
+    pointer.ty = -((e.clientY / VH) * 2 - 1);
     pointer.active = e.pointerType !== "touch";
   }, { passive: true });
   document.addEventListener("pointerleave", function () { pointer.active = false; });
@@ -918,7 +921,7 @@
   var zones = [].slice.call(document.querySelectorAll("[data-crisps]")), finale = document.querySelector("[data-finale]");
   function readScroll() {
     if (scrollOverride !== null) { scrollP = scrollOverride; return; }
-    var vh = window.innerHeight, v = Math.min(window.scrollY / (vh * 0.9), 1.5);
+    var vh = VH, v = Math.min(window.scrollY / (vh * 0.9), 1.5);
     for (var zi = 0; zi < zones.length; zi++) {        // near a marked place the crisps come back in
       var r = zones[zi].getBoundingClientRect(), w = 1 - Math.abs((r.top + r.height / 2 - vh / 2) / vh) / 0.85;
       if (w <= 0) continue;
@@ -928,7 +931,7 @@
     scrollP = v;
   }
   function pageShift() {                 // the headline belongs to the hero, and again to the finale at the foot of the page
-    var vh = window.innerHeight, px = window.scrollY;
+    var vh = VH, px = window.scrollY;
     if (finale) { var ft = finale.getBoundingClientRect().top; if (ft < vh * 1.6) px = -ft; }
     return (px / vh) * 2 * halfH0;
   }
@@ -1026,7 +1029,7 @@
   var ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   var probe = new THREE.Vector3(), lastDown = 0;
   function crackAt(cx, cy) {
-    ndc.set((cx / window.innerWidth) * 2 - 1, -((cy / window.innerHeight) * 2 - 1));
+    ndc.set((cx / window.innerWidth) * 2 - 1, -((cy / VH) * 2 - 1));
     camera.updateMatrixWorld(); ray.setFromCamera(ndc, camera);
     var hits = ray.intersectObjects(meshes, false), c, h;
     for (h = 0; h < hits.length; h++) {                 // exactly under the pointer
@@ -1034,7 +1037,7 @@
       if (c && breakCrisp(c)) return true;
     }
     // near miss: thin crisps seen edge-on are hard to hit, so take the closest one around the pointer
-    var best = null, bestScore = 1e9, vh = window.innerHeight;
+    var best = null, bestScore = 1e9, vh = VH;
     for (var i = 0; i < COUNT; i++) {
       c = crisps[i];
       if (c.broken || c.held || c.px === undefined) continue;
@@ -1059,6 +1062,16 @@
     if (ev.pointerType !== "mouse" || ev.button !== 0) return;
     lastDown = performance.now(); crackEvent(ev);
   });
+  // on a touch screen a short tap that did not turn into a scroll cracks the crisp under the finger
+  var tap = null;
+  window.addEventListener("pointerdown", function (ev) { if (ev.pointerType !== "mouse") tap = { x: ev.clientX, y: ev.clientY, t: performance.now(), id: ev.pointerId }; }, { passive: true });
+  window.addEventListener("pointerup", function (ev) {
+    if (!tap || ev.pointerId !== tap.id) return;
+    var ok = performance.now() - tap.t < 400 && Math.hypot(ev.clientX - tap.x, ev.clientY - tap.y) < 14;
+    tap = null;
+    if (ok) { lastDown = performance.now(); crackEvent(ev); }
+  }, { passive: true });
+  window.addEventListener("pointercancel", function () { tap = null; }, { passive: true });
   window.addEventListener("click", function (ev) { if (performance.now() - lastDown > 700) crackEvent(ev); });
   function settle() {           // reduced motion: skip straight to the end state
     tl = 99; fired = true; whooshed = true; U.uImpact.value = 99;
@@ -1178,7 +1191,7 @@
         if (PR[i] <= 0) continue;
         PZ[i] = clamp(PZ[i], -9, 6.4); hh = hOf(PZ[i]); hw = hh * asp;
         PY[i] = Math.max(PY[i] - 0.03, -1.3 * hh); PX[i] = clamp(PX[i], -1.32 * hw, 1.32 * hw);
-        if (PZ[i] > -1.5) PY[i] = Math.min(PY[i], -0.5 * hh - PR[i] * 0.6);   // the pile stays below the words
+        if (PZ[i] > -1.5) PY[i] = Math.min(PY[i], (portrait ? -0.74 : -0.5) * hh - PR[i] * 0.6);   // the pile stays below the words
       }
     }
     for (i = 0; i < COUNT; i++) { c = crisps[i]; if (c.fly) continue; c.z = PZ[i]; hh = hOf(c.z); c.u = PX[i] / (hh * asp); c.w = PY[i] / hh; }
@@ -1213,10 +1226,22 @@
   }
 
   function draw(dt) { if (composer) composer.render(dt); else renderer.render(scene, camera); }
+  var slowSum = 0, slowN = 0;
   function frame(now) {
     if (!visible) { running = false; return; }
     running = true;
-    var dt = Math.min(Math.max((now - last) / 1000, 0), 1 / 30); last = now;
+    var raw = (now - last) / 1000;
+    var dt = Math.min(Math.max(raw, 0), 1 / 30); last = now;
+    if (raw > 0 && raw < 0.25) {                       // if the device cannot keep up, render fewer pixels instead of stuttering
+      slowSum += raw; slowN++;
+      if (slowN >= 80) {
+        if (slowSum / slowN > 1 / 43 && DPR > 1) {
+          DPR = Math.max(1, DPR - 0.25); renderer.setPixelRatio(DPR); U.uPx.value = DPR;
+          lastW = 0; resize();
+        }
+        slowSum = 0; slowN = 0;
+      }
+    }
     for (var w = 0; w < WARP; w++) simulate(dt);
     draw(dt);
     requestAnimationFrame(frame);
@@ -1232,13 +1257,13 @@
     U.uImpact.value = ti >= 0 && ti < 60 ? ti : 99;
 
     if (finale && !CAPTURE && !calm) {     // the headline drops once more when you reach the foot of the page
-      var fTop = finale.getBoundingClientRect().top / window.innerHeight;
+      var fTop = finale.getBoundingClientRect().top / VH;
       if (finaleArmed && fTop < 0.45) { finaleArmed = false; reset(); return; }
       if (fTop > 1.7) finaleArmed = true;
     }
     readScroll();
     var sy = window.scrollY;
-    scrollVel += ((sy - lastScroll) / Math.max(dt, 0.001) / window.innerHeight - scrollVel) * Math.min(1, dt * 10);
+    scrollVel += ((sy - lastScroll) / Math.max(dt, 0.001) / VH - scrollVel) * Math.min(1, dt * 10);
     lastScroll = sy;
     scrollSmooth += (scrollP - scrollSmooth) * Math.min(1, dt * (calm ? 60 : 7));
     var p = Math.min(scrollSmooth, 1);
@@ -1417,7 +1442,7 @@
   /* The first drop waits until its sound can be heard. Browsers only allow audio after a click or key press,
      so on a first visit the pile waits for one. Scrolling or having the sound switched off starts it silently. */
   var started = CAPTURE || calm || WARP !== 1 || Sound.muted();
-  var startedAt = 0;
+  var startedAt = 0, TOUCH = window.matchMedia("(pointer: coarse)").matches;
   var cueText = document.querySelector(".hero-cue span"), cueOld = cueText ? cueText.textContent : "";
   function start() {
     if (started) return;
@@ -1434,7 +1459,7 @@
     else if (Sound.running()) started = true;
     else {
       document.documentElement.classList.add("waiting");
-      if (cueText) cueText.textContent = "Click anywhere to drop in";
+      if (cueText) cueText.textContent = TOUCH ? "Tap anywhere to drop in" : "Click anywhere to drop in";
       document.querySelector(".hero-cue").addEventListener("click", function (ev) { if (!started || performance.now() - startedAt < 400) ev.preventDefault(); });
       ["wheel", "touchmove", "scroll"].forEach(function (ev) { window.addEventListener(ev, start, { passive: true, once: true }); });
       if (window.scrollY > 20) start();
