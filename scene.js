@@ -106,6 +106,12 @@
     return {
       unlock: function () { var c = ensure(); if (c && c.state !== "running") c.resume(); },
       running: function () { return !!ctx && ctx.state === "running"; },
+      watch: function (cb) {                // tells the page when the browser lets audio play (often only after the first click)
+        var c = ensure(); if (!c) return false;
+        c.addEventListener("statechange", cb);
+        if (c.state !== "running") { var pr = c.resume(); if (pr && pr.catch) pr.catch(function () {}); }
+        return true;
+      },
       muted: function () { return muted; },
       toggle: function () { muted = !muted; try { localStorage.setItem("crunchrank-mute", muted ? "1" : "0"); } catch (e) { /* ignore */ } },
       whoosh: function (dur) {              // the headline falling
@@ -1044,7 +1050,7 @@
     return best ? breakCrisp(best) : false;
   }
   function crackEvent(ev) {
-    if (!visible) return;
+    if (!visible || !fired) return;
     if (ev.target.closest && ev.target.closest("a, button, dialog, input, select, textarea, label, .panel, .nav")) return;
     crackAt(ev.clientX, ev.clientY);
   }
@@ -1217,7 +1223,7 @@
   }
 
   function simulate(dt) {
-    if (!calm) { time += dt; tl += dt; }
+    if (!calm) { time += dt; if (started) tl += dt; }
     U.uTime.value = time;
 
     if (!whooshed && tl >= WAIT) { whooshed = true; Sound.whoosh(FALL); }
@@ -1394,6 +1400,7 @@
     drop: function () { Sound.unlock(); if (!calm) setTimeout(reset, 60); },
     crack: function () { Sound.crack(); },
     soundOn: function () { return !Sound.muted(); },
+    soundState: function () { return Sound.muted() ? "off" : Sound.running() ? "on" : "blocked"; },
     toggleSound: function () { Sound.unlock(); Sound.toggle(); return !Sound.muted(); }
   };
   document.dispatchEvent(new Event("crunch-ready"));
@@ -1407,6 +1414,32 @@
     if (arguments[0]) return crisps.map(function (c) { return [c.px, c.py, c.pz]; });
     return { cracked: cracked, shards: shards.length, crisps: COUNT, touching: n, deep: deep, geoRadius: geos[0].boundingSphere.radius };
   };
+  /* The first drop waits until its sound can be heard. Browsers only allow audio after a click or key press,
+     so on a first visit the pile waits for one. Scrolling or having the sound switched off starts it silently. */
+  var started = CAPTURE || calm || WARP !== 1 || Sound.muted();
+  var startedAt = 0;
+  var cueText = document.querySelector(".hero-cue span"), cueOld = cueText ? cueText.textContent : "";
+  function start() {
+    if (started) return;
+    started = true; startedAt = performance.now();
+    if (cueText) cueText.textContent = cueOld;
+    document.documentElement.classList.remove("waiting");
+  }
+  function soundChanged() {
+    if (Sound.running()) start();
+    document.dispatchEvent(new Event("crunch-sound"));
+  }
+  if (!started) {
+    if (!Sound.watch(soundChanged)) started = true;
+    else if (Sound.running()) started = true;
+    else {
+      document.documentElement.classList.add("waiting");
+      if (cueText) cueText.textContent = "Click anywhere to drop in";
+      document.querySelector(".hero-cue").addEventListener("click", function (ev) { if (!started || performance.now() - startedAt < 400) ev.preventDefault(); });
+      ["wheel", "touchmove", "scroll"].forEach(function (ev) { window.addEventListener(ev, start, { passive: true, once: true }); });
+      if (window.scrollY > 20) start();
+    }
+  } else Sound.watch(soundChanged);
   if (calm && !CAPTURE) settle(); else reset();
   if (CAPTURE) calm = false;
   document.documentElement.classList.add("has-scene");

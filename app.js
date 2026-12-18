@@ -487,12 +487,17 @@
   /* ---------- Sound and the drop (only once the 3D scene is running) ---------- */
 
   function soundLabel() {
-    var b = $("sound-toggle"), on = window.CRUNCH.soundOn();
-    b.hidden = false; b.textContent = on ? "Sound on" : "Sound off"; b.setAttribute("aria-pressed", on);
+    var b = $("sound-toggle"), st = window.CRUNCH.soundState();
+    b.hidden = false; b.textContent = st === "on" ? "Sound on" : st === "off" ? "Sound off" : "Click for sound"; b.setAttribute("aria-pressed", st !== "off");
   }
   function wire() {
     soundLabel();
-    $("sound-toggle").addEventListener("click", function () { window.CRUNCH.toggleSound(); soundLabel(); if (window.CRUNCH.soundOn()) window.CRUNCH.crack(); });
+    document.addEventListener("crunch-sound", soundLabel);
+    $("sound-toggle").addEventListener("click", function () {
+      if (window.CRUNCH.soundState() !== "blocked") window.CRUNCH.toggleSound();     // when blocked, the click itself is what starts the sound
+      soundLabel(); setTimeout(soundLabel, 150);
+      if (window.CRUNCH.soundOn()) window.CRUNCH.crack();
+    });
     $("drop-again").addEventListener("click", function () { window.CRUNCH.drop(); });
   }
   if (window.CRUNCH) wire(); else document.addEventListener("crunch-ready", wire, { once: true });
