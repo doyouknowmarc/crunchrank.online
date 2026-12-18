@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>crunchrank: find the best crisps in the world</title>
+<meta name="description" content="Crisps ranked on taste, crunch, price, amount and how easy they are to get. Leaderboard, tier list, and your own ratings.">
+<meta name="theme-color" content="#FFC629">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+
+<canvas id="scene" aria-hidden="true"></canvas>
+
+<nav class="nav" aria-label="Main">
+  <a class="nav-mark" href="#top">crunchrank</a>
+  <div class="nav-links">
+    <a href="#leaderboard">Leaderboard</a>
+    <a href="#tiers">Tier list</a>
+    <a href="#rate">Rate a bag</a>
+    <button class="nav-sound" id="sound-toggle" type="button" aria-pressed="true" hidden>Sound on</button>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="hero-stage">
+    <h1 class="hero-title">
+      <span class="hero-word">crunchrank</span>
+      <span class="label hero-tag">Find the best crisps in the world.</span>
+    </h1>
+    <a class="hero-cue" href="#leaderboard">
+      <span>Click a crisp to crack it, scroll to dig in</span>
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 4v15m0 0-6-6m6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a>
+  </div>
+</header>
+
+<main>
+  <section class="section" id="leaderboard" aria-labelledby="board-title">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <h2 class="label" id="board-title">The leaderboard</h2>
+        <p class="lede">Every bag is scored out of ten on five things: taste, crunch, price, how full the bag is, and how easy it is to get hold of. Taste and crunch count the most.</p>
+      </div>
+
+      <div class="panel controls reveal">
+        <div class="control">
+          <span class="control-label" id="flavour-label">Flavour</span>
+          <div class="chips" id="flavour-filter" role="group" aria-labelledby="flavour-label"></div>
+        </div>
+        <div class="control">
+          <span class="control-label" id="reach-label">Sold</span>
+          <div class="chips" id="reach-filter" role="group" aria-labelledby="reach-label"></div>
+        </div>
+        <div class="control">
+          <span class="control-label" id="sort-label">Rank by</span>
+          <div class="chips" id="sort-filter" role="group" aria-labelledby="sort-label"></div>
+        </div>
+      </div>
+
+      <ol class="podium" id="podium" aria-label="Top three"></ol>
+      <ol class="rows" id="rows" start="4" aria-label="Ranks four and below"></ol>
+      <p class="empty panel" id="board-empty" hidden>No bag matches both filters. Pick a different flavour or region.</p>
+    </div>
+  </section>
+
+  <div class="interlude" data-crisps="0.42" aria-hidden="true"><span class="shout">Now sort them into tiers.</span></div>
+
+  <section class="section" id="tiers" aria-labelledby="tiers-title">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <h2 class="label" id="tiers-title">The tier list</h2>
+        <p class="lede">S is the bag you hide from your flatmates. D is the bag still left after the party. Pick any bag for the full verdict.</p>
+      </div>
+      <div class="tier-table" id="tier-table"></div>
+    </div>
+  </section>
+
+  <div class="interlude" data-crisps="0.42" aria-hidden="true"><span class="shout">Think we got it wrong?</span></div>
+
+  <section class="section" id="rate" aria-labelledby="rate-title">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <h2 class="label" id="rate-title">Rate a bag</h2>
+        <p class="lede">Got a bag open, or eaten enough of them to have an opinion? Score it. If it is not on the board yet, add it.</p>
+      </div>
+
+      <form class="panel rate reveal" id="rate-form" novalidate>
+        <div class="rate-what">
+          <div class="field">
+            <label for="rate-bag">Which bag?</label>
+            <select id="rate-bag" name="bag"></select>
+          </div>
+
+          <fieldset class="new-bag" id="new-bag" hidden>
+            <legend>Tell us about the bag</legend>
+            <div class="field-pair">
+              <div class="field">
+                <label for="new-brand">Brand</label>
+                <input id="new-brand" name="brand" type="text" maxlength="40" autocomplete="off" placeholder="Clever">
+              </div>
+              <div class="field">
+                <label for="new-name">Name on the bag</label>
+                <input id="new-name" name="name" type="text" maxlength="60" autocomplete="off" placeholder="Chips Paprika">
+              </div>
+            </div>
+            <div class="field">
+              <span class="field-label" id="new-flavour-label">Flavour</span>
+              <div class="chips" id="new-flavour" role="radiogroup" aria-labelledby="new-flavour-label"></div>
+            </div>
+            <div class="field">
+              <span class="field-label" id="new-reach-label">Where is it sold?</span>
+              <div class="chips" id="new-reach" role="radiogroup" aria-labelledby="new-reach-label"></div>
+            </div>
+            <div class="field">
+              <label for="new-where">Countries or shops</label>
+              <input id="new-where" name="where" type="text" maxlength="80" autocomplete="off" placeholder="Austria (Billa, Penny)">
+            </div>
+          </fieldset>
+
+          <div class="field">
+            <span class="field-label" id="had-label">How well do you know it?</span>
+            <div class="chips" id="had" role="radiogroup" aria-labelledby="had-label"></div>
+          </div>
+
+          <p class="rate-error" id="rate-error" role="alert" hidden></p>
+        </div>
+
+        <div class="rate-scores">
+          <div class="sliders" id="sliders"></div>
+          <div class="rate-result">
+            <div class="rate-radar" id="rate-radar" aria-hidden="true"></div>
+            <div class="rate-total">
+              <span class="rate-total-label">Your overall</span>
+              <output class="rate-total-num" id="rate-total" for="s-taste s-crunch s-price s-amount s-avail">7.0</output>
+              <span class="tier-badge" id="rate-tier" data-tier="D">D</span>
+            </div>
+            <button class="btn" type="submit">Save my rating</button>
+          </div>
+        </div>
+      </form>
+
+      <p class="rate-done label" id="rate-done" role="status" hidden></p>
+
+      <div class="mine" id="mine" hidden>
+        <h3>Your ratings</h3>
+        <ul class="mine-list" id="mine-list"></ul>
+        <p class="mine-note">Your ratings are saved in this browser only. They show up on the board for you, not for other visitors.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="finale" data-crisps="0" data-finale>
+  <div class="finale-stage">
+    <p class="finale-word" aria-hidden="true">crunchrank</p>
+  </div>
+  <div class="finale-foot">
+    <div class="finale-actions">
+      <button class="btn" type="button" id="drop-again">Drop it again</button>
+      <a class="btn btn-quiet" href="#top">Back to the top</a>
+    </div>
+    <p>Scores and bag pictures are placeholders until the tasting panel has eaten its way through the list. Buy links open an Amazon search for the bag.</p>
+  </div>
+</footer>
+
+<dialog class="sheet" id="sheet" aria-labelledby="sheet-name">
+  <button class="sheet-close" id="sheet-close" aria-label="Close">
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+  </button>
+  <div class="sheet-body" id="sheet-body"></div>
+</dialog>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script src="scene.js"></script>
+</body>
+</html>
