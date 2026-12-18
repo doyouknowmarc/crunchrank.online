@@ -264,9 +264,9 @@
 
   var LIST_KEY = "crunchrank-tierlist", list = {}, picked = null, shape = "portrait";
   var SHAPES = [
-    { key: "portrait", label: "Portrait, for Instagram", w: 1080, h: 1350 },
-    { key: "story", label: "Tall, for Stories, TikTok and Shorts", w: 1080, h: 1920 },
-    { key: "wide", label: "Wide, for YouTube and LinkedIn", w: 1920, h: 1080 }
+    { key: "portrait", label: "Portrait", use: "Instagram feed", w: 1080, h: 1350 },
+    { key: "story", label: "Tall", use: "Stories, TikTok, Shorts", w: 1080, h: 1920 },
+    { key: "wide", label: "Wide", use: "YouTube, LinkedIn", w: 1920, h: 1080 }
   ];
   function emptyList() { var o = {}; TIERS.forEach(function (t) { o[t] = []; }); return o; }
   function cleanList(o) {                    // keep only bags that exist, each one once
@@ -420,7 +420,8 @@
   function toBlob(cv) { return new Promise(function (res) { cv.toBlob(res, "image/png"); }); }
   function shareSay(msg) { $("share-status").textContent = msg; }
   function needList() { if (ranked()) return true; shareSay("Rank at least one bag first."); return false; }
-  $("share-shape").innerHTML = SHAPES.map(function (x) { return '<button class="chip" type="button" role="radio" data-shape="' + x.key + '" aria-checked="' + (x.key === shape) + '">' + x.label + "</button>"; }).join("");
+  $("share-shape").innerHTML = SHAPES.map(function (x) { return '<button class="shape" type="button" role="radio" data-shape="' + x.key + '" aria-checked="' + (x.key === shape) + '">' +
+      '<span class="shape-pic"><i style="aspect-ratio:' + x.w + "/" + x.h + '"></i></span><span class="shape-text"><strong>' + x.label + "</strong><span>" + x.use + "</span></span></button>"; }).join("");
   $("share-shape").addEventListener("click", function (e) {
     var bt = e.target.closest("[data-shape]"); if (!bt) return;
     shape = bt.dataset.shape;
@@ -659,6 +660,13 @@
     shelf.q = ""; shelf.flavour = shelf.reach = shelf.tier = "all";
     renderShelf(); $("shelf-q").focus();
   });
+
+  (function () {
+    var to = (window.CRUNCH_CONFIG || {}).submitEmail; if (!to) return;
+    var body = ["Hi crunchrank,", "", "this bag belongs on the board:", "", "Brand:", "Name:", "Flavour (salt, paprika or mixed):", "Where you can buy it:", "",
+      "My scores from 1 to 10", "Taste:", "Crunch:", "Price:", "Amount:", "Easy to get:", "", "A photo of the bag is welcome."].join("\n");
+    $("submit-bag").href = "mailto:" + to + "?subject=" + encodeURIComponent("A bag for crunchrank") + "&body=" + encodeURIComponent(body);
+  })();
 
   /* ---------- Clicks ---------- */
 

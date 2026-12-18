@@ -391,6 +391,7 @@ button[data-open]:hover .bag { transform: rotate(-5deg) scale(1.06); }
 
 /* ---------- Podium ---------- */
 
+#leaderboard .section-head { margin-bottom: 4.5rem; }
 .podium {
   display: grid;
   grid-template-columns: 1fr 1.14fr 1fr;
@@ -525,15 +526,26 @@ button.tier-letter { border: 0; border-right: var(--line); border-radius: 0; cur
 .pool { margin-top: 1.1rem; padding: 1rem 1.1rem 1.2rem; }
 .pool h3 { font-weight: 800; font-size: var(--step-0); margin-bottom: .6rem; }
 .pool-items { display: flex; flex-wrap: wrap; gap: .4rem .9rem; min-height: 6rem; border-radius: 12px; }
-.share { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 1.1rem 2rem; align-items: start; margin-top: 1.6rem; padding: clamp(1.1rem, 2.5vw, 1.8rem); background: var(--cream-2); }
-.share h3 { font-family: var(--display); font-weight: 400; font-size: var(--step-2); line-height: 1; margin-bottom: .5rem; }
-.share-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .8rem; }
-.share-status { grid-column: 1 / -1; font-weight: 600; min-height: 1.5em; overflow-wrap: anywhere; }
+.share { display: grid; gap: 1.3rem; margin-top: 1.6rem; padding: clamp(1.1rem, 2.5vw, 1.8rem); background: var(--cream-2); }
+.share h3 { font-family: var(--display); font-weight: 400; font-size: var(--step-2); line-height: 1; margin-bottom: .4rem; }
+.share-shapes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; }
+.shape { display: flex; align-items: center; gap: .9rem; padding: .7rem .9rem; text-align: left; background: var(--cream); border: var(--line); border-radius: 14px; transition: translate .16s var(--ease), box-shadow .16s var(--ease), background-color .16s; }
+.shape:hover { translate: -2px -2px; box-shadow: 4px 5px 0 var(--ink); }
+.shape[aria-checked="true"] { background: var(--page); box-shadow: 4px 5px 0 var(--ink); }
+.shape-pic { flex: none; display: grid; place-items: center; width: 3.2rem; height: 3.2rem; }
+.shape-pic i { display: block; max-width: 100%; max-height: 100%; height: 100%; border: 3px solid var(--ink); border-radius: 5px; background: var(--cream); }
+.shape-pic i[style*="1920/1080"] { height: auto; width: 100%; }
+.shape[aria-checked="true"] .shape-pic i { background: var(--red); }
+.shape-text { display: grid; line-height: 1.25; }
+.shape-text span { font-size: var(--step--1); color: var(--mute); }
+.share-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; padding-top: 1.2rem; border-top: 3px dashed var(--ink); }
+.share-status { font-weight: 600; overflow-wrap: anywhere; }
+.share-status:empty { display: none; }
+@media (max-width: 700px) { .share-shapes { grid-template-columns: 1fr; } .share-actions .btn { flex: 1 1 100%; text-align: center; justify-content: center; } }
 .rate-after { margin-top: 1.6rem; display: grid; justify-items: start; gap: 1.2rem; }
 .rate-after[hidden] { display: none; }
 .rate-after .rate-done { margin-top: 0; }
 .rate-send { display: grid; justify-items: start; gap: .9rem; max-width: 46rem; padding: 1.1rem 1.3rem; }
-@media (max-width: 800px) { .share { grid-template-columns: 1fr; } }
 
 /* ---------- Rate a bag ---------- */
 
@@ -622,9 +634,11 @@ button.tier-letter { border: 0; border-right: var(--line); border-radius: 0; cur
 .shelf-tools { display: grid; grid-template-columns: minmax(14rem, 2fr) repeat(4, minmax(8.5rem, 1fr)); gap: .9rem 1rem; padding: 1.1rem 1.2rem; }
 .shelf-count { margin: 1.6rem 0 .9rem; display: inline-block; padding: .25rem .8rem; background: var(--ink); color: var(--cream); border-radius: 999px; font-weight: 800; font-size: var(--step--1); }
 .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(13.2rem, 1fr)); gap: 1.1rem; }
-.card { display: grid; grid-template-rows: auto 1fr; background: var(--cream); border: var(--line); border-radius: 16px; overflow: hidden; transition: translate .2s var(--ease), box-shadow .2s var(--ease); }
-.card:hover { translate: -3px -3px; box-shadow: var(--drop); }
-.card-pic { position: relative; display: grid; place-items: center; width: 100%; padding: 1.1rem 1rem .9rem; background: var(--cream-2); border-bottom: var(--line) !important; }
+.card { position: relative; display: grid; grid-template-rows: auto 1fr; background: var(--cream); border: var(--line); border-radius: 16px; transition: translate .2s var(--ease), box-shadow .2s var(--ease); }
+.card:hover { translate: -3px -3px; box-shadow: var(--drop); z-index: 2; }
+.card-pic { position: relative; display: grid; place-items: center; width: 100%; padding: 1.1rem 1rem .9rem; background: var(--cream-2); border-bottom: var(--line) !important; border-radius: 13px 13px 0 0; }
+.card-pic .bag { position: relative; z-index: 1; transform-origin: 50% 85%; }
+.card-pic:hover .bag { transform: rotate(-6deg) scale(1.22) translateY(-6%); }
 .card-pic .bag { width: 58%; }
 .card-pic .tier-badge { position: absolute; top: .6rem; left: .6rem; }
 .card-body { display: grid; align-content: start; justify-items: start; gap: .3rem; padding: .8rem .9rem 1rem; }
@@ -647,9 +661,12 @@ button.tier-letter { border: 0; border-right: var(--line); border-radius: 0; cur
 .finale-stage { display: grid; place-items: center; min-height: 62vh; }
 .has-scene .finale-word { visibility: hidden; }
 .finale-foot { display: grid; justify-items: center; gap: 1.2rem; padding: 0 1.25rem 2rem; text-align: center; }
+.finale-cta { display: grid; justify-items: center; gap: .8rem; }
+.finale-ask { font-family: var(--display); font-size: var(--step-2); line-height: 1; color: var(--cream); -webkit-text-stroke: 7px var(--ink); paint-order: stroke fill; }
+.btn-big { font-size: var(--step-1); padding: 1rem 2rem; }
 .finale-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .9rem; }
 html:not(.has-scene) #drop-again { display: none; }
-.finale-foot p { max-width: 60ch; padding: .6rem 1rem; background: var(--ink); color: var(--cream); border-radius: 12px; font-size: var(--step--1); }
+.finale-foot > p { max-width: 60ch; padding: .6rem 1rem; background: var(--ink); color: var(--cream); border-radius: 12px; font-size: var(--step--1); }
 .finale :focus-visible { outline-offset: 5px; }
 
 /* ---------- Detail sheet ---------- */

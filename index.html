@@ -68,7 +68,6 @@
     <div class="wrap">
       <div class="section-head reveal">
         <h2 class="label" id="board-title">The leaderboard</h2>
-        <p class="lede">The ten best bags we have ever opened. Each one is scored out of ten on taste, crunch, price, how full the bag is and how easy it is to get. Taste and crunch count the most.</p>
       </div>
 
       <ol class="podium" id="podium" aria-label="Top three"></ol>
@@ -100,20 +99,17 @@
       </div>
 
       <div class="panel share reveal">
-        <div class="share-text">
+        <div class="share-head">
           <h3>Show it off</h3>
-          <p>Save your list as a picture in the shape your feed wants, or send a link that opens it on this page.</p>
+          <p>Choose the shape your feed wants, then save your list as a picture.</p>
         </div>
-        <div class="field">
-          <span class="field-label" id="shape-label">Picture shape</span>
-          <div class="chips" id="share-shape" role="radiogroup" aria-labelledby="shape-label"></div>
-        </div>
+        <div class="share-shapes" id="share-shape" role="radiogroup" aria-label="Picture shape"></div>
         <div class="share-actions">
           <button class="btn" type="button" id="share-save">Save the picture</button>
           <button class="btn btn-quiet" type="button" id="share-send" hidden>Share it</button>
           <button class="btn btn-quiet" type="button" id="share-link">Copy a link to my list</button>
+          <p class="share-status" id="share-status" role="status"></p>
         </div>
-        <p class="share-status" id="share-status" role="status"></p>
       </div>
     </div>
   </section>
@@ -245,8 +241,12 @@
     <p class="finale-word" aria-hidden="true">crunchrank</p>
   </div>
   <div class="finale-foot">
+    <div class="finale-cta">
+      <p class="finale-ask">Missing your favourite?</p>
+      <a class="btn btn-big" id="submit-bag" href="#rate">Submit your own bag</a>
+    </div>
     <div class="finale-actions">
-      <button class="btn" type="button" id="drop-again">Drop it again</button>
+      <button class="btn btn-quiet" type="button" id="drop-again">Drop it again</button>
       <a class="btn btn-quiet" href="#top">Back to the top</a>
     </div>
     <p>Scores and bag pictures are placeholders until the tasting panel has eaten its way through the list. Buy links open an Amazon search for the bag.</p>
@@ -263,7 +263,7 @@
 <script>
   /* trackUrl: where "bag opened" counts are sent. Leave empty to send nothing. */
   /* submitEmail: where "send it to crunchrank" emails go. */
-  window.CRUNCH_CONFIG = { trackUrl: "", submitEmail: "hello@crunchrank.online" };
+  window.CRUNCH_CONFIG = { trackUrl: "", submitEmail: "doyouknowmarc@gmail.com" };
 </script>
 <script src="data.js"></script>
 <script src="app.js"></script>
