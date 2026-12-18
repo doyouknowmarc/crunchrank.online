@@ -211,6 +211,7 @@
     }).join("");
   }
   function renderChips() {
+    if (!$("flavour-filter")) return;
     chipRow($("flavour-filter"), FLAVOURS, "flavour", state.flavour, function (k) {
       return crisps.filter(function (c) { return (k === "all" || c.flavour === k) && (state.reach === "all" || c.reach === state.reach); }).length;
     });
@@ -229,7 +230,7 @@
   }
 
   function renderBoard() {
-    var list = current(), top = list.slice(0, 3), rest = list.slice(3);
+    var list = current().slice(0, 10), top = list.slice(0, 3), rest = list.slice(3);   // the all-time top ten
     var shown = state.sort === "overall" ? "overall" : state.sort;
 
     $("podium").innerHTML = top.map(function (c, i) {
@@ -256,22 +257,201 @@
         '<a class="buy quiet" href="' + c.buy + '" target="_blank" rel="noopener">Buy</a>' +
         "</li>";
     }).join("");
-    $("board-empty").hidden = list.length > 0;
+    $("board-more").textContent = "See all " + crisps.length + " bags";
   }
 
-  function renderTiers() {
-    var list = crisps.filter(matches).sort(function (a, b) { return b.overall - a.overall; });
-    $("tier-table").innerHTML = TIERS.map(function (t) {
-      var items = list.filter(function (c) { return c.tier === t; });
-      return '<div class="tier reveal" data-tier="' + t + '"><div class="tier-letter" aria-label="Tier ' + t + '">' + t + "</div>" +
-        '<div class="tier-items">' +
-        (items.length ? items.map(function (c) {
-          return '<button class="tier-item" type="button" data-open="' + c.id + '">' + packSVG(c) + "<span>" + esc(c.brand) + "<br>" + esc(c.name) + "</span></button>";
-        }).join("") : '<span class="tier-empty">No bag in this tier with these filters.</span>') +
-        "</div></div>";
-    }).join("");
-    watch();
+  /* ---------- Make your own tier list ---------- */
+
+  var LIST_KEY = "crunchrank-tierlist", list = {}, picked = null, shape = "portrait";
+  var SHAPES = [
+    { key: "portrait", label: "Portrait, for Instagram", w: 1080, h: 1350 },
+    { key: "story", label: "Tall, for Stories, TikTok and Shorts", w: 1080, h: 1920 },
+    { key: "wide", label: "Wide, for YouTube and LinkedIn", w: 1920, h: 1080 }
+  ];
+  function emptyList() { var o = {}; TIERS.forEach(function (t) { o[t] = []; }); return o; }
+  function cleanList(o) {                    // keep only bags that exist, each one once
+    var out = emptyList(), seen = {};
+    TIERS.forEach(function (t) { (o && o[t] || []).forEach(function (id) { if (byId[id] && !seen[id]) { seen[id] = 1; out[t].push(id); } }); });
+    return out;
   }
+  function listToCode(o) {                   // short text for a link: S0.5;A2 ... numbers are positions in the bag data
+    return TIERS.map(function (t) {
+      var n = o[t].map(function (id) { for (var i = 0; i < window.CRISPS.length; i++) if (window.CRISPS[i].id === id) return i.toString(36); return ""; }).filter(Boolean);
+      return n.length ? t + n.join(".") : "";
+    }).filter(Boolean).join(";");
+  }
+  function codeToList(code) {
+    var o = emptyList();
+    String(code).split(";").forEach(function (part) {
+      var t = part.charAt(0); if (!o[t]) return;
+      part.slice(1).split(".").forEach(function (n) { var c = window.CRISPS[parseInt(n, 36)]; if (c) o[t].push(c.id); });
+    });
+    return o;
+  }
+  (function () {
+    var m = /[#&]list=([^&]+)/.exec(location.hash), saved = null;
+    try { saved = JSON.parse(localStorage.getItem(LIST_KEY) || "null"); } catch (e) { saved = null; }
+    list = cleanList(m ? codeToList(decodeURIComponent(m[1])) : saved);
+  })();
+  function saveList() { try { localStorage.setItem(LIST_KEY, JSON.stringify(list)); } catch (e) { /* ignore */ } }
+  function ranked() { var n = 0; TIERS.forEach(function (t) { n += list[t].length; }); return n; }
+  function tierItem(c) {
+    // a div, not a button: some browsers refuse to drag buttons
+    return '<div class="tier-item' + (picked === c.id ? " is-picked" : "") + '" role="button" tabindex="0" draggable="true" data-bag="' + c.id + '" aria-pressed="' + (picked === c.id) + '">' +
+      packSVG(c) + "<span>" + esc(c.brand) + "<br>" + esc(c.name) + "</span></div>";
+  }
+  function renderTiers() {
+    list = cleanList(list);
+    var used = {};
+    $("tier-table").innerHTML = TIERS.map(function (t) {
+      var items = list[t].map(function (id) { used[id] = 1; return byId[id]; });
+      return '<div class="tier" data-tier="' + t + '" data-drop="' + t + '">' +
+        '<button class="tier-letter" type="button" data-put="' + t + '" aria-label="Put the picked bag in tier ' + t + '">' + t + "</button>" +
+        '<div class="tier-items">' + (items.length ? items.map(tierItem).join("") : '<span class="tier-empty">' + (picked ? "Put it here" : "Empty") + "</span>") + "</div></div>";
+    }).join("");
+    var rest = crisps.filter(function (c) { return !used[c.id]; }).sort(function (a, b) { return (a.brand + a.name).localeCompare(b.brand + b.name); });
+    $("pool").innerHTML = rest.length ? rest.map(tierItem).join("") : '<span class="tier-empty">Every bag has a tier. Nice work.</span>';
+    $("pool-title").textContent = rest.length ? "Not ranked yet (" + rest.length + ")" : "All ranked";
+    $("maker-hint").textContent = picked ? "Now pick a tier for " + byId[picked].brand + " " + byId[picked].name + "." : ranked() ? ranked() + " of " + crisps.length + " bags ranked." : "Pick a bag to start.";
+    document.documentElement.classList.toggle("has-pick", !!picked);
+  }
+  function place(id, where) {                // where: a tier letter or "pool"
+    if (!byId[id]) return;
+    TIERS.forEach(function (t) { list[t] = list[t].filter(function (x) { return x !== id; }); });
+    if (list[where]) list[where].push(id);
+    picked = null; saveList(); renderTiers();
+    if (window.CRUNCH && list[where]) window.CRUNCH.crack();
+  }
+  $("tiers").addEventListener("click", function (e) {
+    var bagBtn = e.target.closest("[data-bag]"), drop = e.target.closest("[data-drop]");
+    if (bagBtn) {                            // picking a bag, or picking another one
+      var id = bagBtn.dataset.bag;
+      picked = picked === id ? null : id; renderTiers();
+      var again = document.querySelector('[data-bag="' + id + '"]'); if (again) again.focus({ preventScroll: true });
+    } else if (picked && drop) place(picked, drop.dataset.drop);
+  });
+  $("tiers").addEventListener("keydown", function (e) {
+    if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("[data-bag]")) { e.preventDefault(); e.target.click(); }
+  });
+  $("tiers").addEventListener("dragstart", function (e) {
+    var bagBtn = e.target.closest && e.target.closest("[data-bag]"); if (!bagBtn) return;
+    e.dataTransfer.setData("text/plain", bagBtn.dataset.bag); e.dataTransfer.effectAllowed = "move";
+  });
+  $("tiers").addEventListener("dragover", function (e) {
+    var drop = e.target.closest && e.target.closest("[data-drop]"); if (!drop) return;
+    e.preventDefault();
+    [].forEach.call(document.querySelectorAll(".is-over"), function (el) { if (el !== drop) el.classList.remove("is-over"); });
+    drop.classList.add("is-over");
+  });
+  $("tiers").addEventListener("dragend", function () { [].forEach.call(document.querySelectorAll(".is-over"), function (el) { el.classList.remove("is-over"); }); });
+  $("tiers").addEventListener("drop", function (e) {
+    var drop = e.target.closest && e.target.closest("[data-drop]"); if (!drop) return;
+    e.preventDefault(); place(e.dataTransfer.getData("text/plain"), drop.dataset.drop);
+  });
+  $("maker-ours").addEventListener("click", function () {
+    list = emptyList(); picked = null;
+    crisps.slice().sort(function (a, b) { return b.overall - a.overall; }).forEach(function (c) { list[c.tier].push(c.id); });
+    saveList(); renderTiers();
+  });
+  $("maker-clear").addEventListener("click", function () { list = emptyList(); picked = null; saveList(); renderTiers(); });
+
+  /* The picture of your list, drawn fresh at the size each feed wants. */
+  function packImage(c) {
+    return new Promise(function (res) {
+      var img = new Image();
+      img.onload = function () { res(img); }; img.onerror = function () { res(null); };
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(packSVG(c).replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="560" '));
+    });
+  }
+  function drawList() {
+    var S = SHAPES.filter(function (x) { return x.key === shape; })[0], W = S.w, H = S.h;
+    var ids = []; TIERS.forEach(function (t) { ids = ids.concat(list[t]); });
+    return Promise.all(ids.map(function (id) { return packImage(byId[id]); })).then(function (imgs) {
+      var pic = {}; ids.forEach(function (id, i) { pic[id] = imgs[i]; });
+      var cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+      var g = cv.getContext("2d"), u = Math.min(W, H) / 1080, INK = "#1A0703", COL = { S: "#D42A12", A: "#F26A1B", B: "#FFC629", C: "#E8D9A8", D: "#B9A48F" };
+      g.fillStyle = "#FFC629"; g.fillRect(0, 0, W, H);
+      g.fillStyle = "rgba(242,106,27,.5)";
+      for (var y = 0; y < H; y += 26 * u) for (var x = ((y / (26 * u)) % 2) * 13 * u; x < W; x += 26 * u) { g.beginPath(); g.arc(x, y, 5 * u, 0, 6.2832); g.fill(); }
+      var pad = 56 * u, wide = W > H, headH = (wide ? 150 : 250) * u, footH = 84 * u;
+      g.textBaseline = "alphabetic"; g.lineJoin = "round";
+      // heading
+      g.font = "400 " + (wide ? 96 : 122) * u + 'px "Bagel Fat One", "Arial Black", sans-serif';
+      g.textAlign = "left"; g.strokeStyle = INK; g.lineWidth = 20 * u; g.fillStyle = "#FFFAF0";
+      var hy = pad + (wide ? 92 : 112) * u;
+      g.strokeText("crunchrank", pad, hy); g.strokeText("crunchrank", pad + 6 * u, hy + 8 * u); g.fillText("crunchrank", pad, hy);
+      g.font = "800 " + 44 * u + 'px "Bricolage Grotesque", system-ui, sans-serif';
+      var label = "My crisp tier list", lw = g.measureText(label).width + 56 * u, lx = wide ? W - pad - lw : pad, ly = wide ? pad + 28 * u : hy + 36 * u, lh = 78 * u;
+      g.save(); g.translate(lx + lw / 2, ly + lh / 2); g.rotate(-0.025);
+      g.fillStyle = INK; g.beginPath(); g.roundRect(-lw / 2 + 7 * u, -lh / 2 + 8 * u, lw, lh, 18 * u); g.fill();
+      g.fillStyle = "#D42A12"; g.beginPath(); g.roundRect(-lw / 2, -lh / 2, lw, lh, 18 * u); g.fill(); g.lineWidth = 5 * u; g.stroke();
+      g.fillStyle = "#FFFAF0"; g.textAlign = "center"; g.fillText(label, 0, 15 * u); g.restore();
+      // rows
+      var top = pad + headH, gap = 16 * u, rowH = (H - top - footH - pad * 0.4 - gap * 4) / 5, letterW = Math.min(rowH, 170 * u), rowW = W - pad * 2;
+      TIERS.forEach(function (t, i) {
+        var ry = top + i * (rowH + gap), items = list[t];
+        g.fillStyle = INK; g.beginPath(); g.roundRect(pad + 8 * u, ry + 9 * u, rowW, rowH, 22 * u); g.fill();
+        g.fillStyle = "#FFFAF0"; g.beginPath(); g.roundRect(pad, ry, rowW, rowH, 22 * u); g.fill();
+        g.save(); g.beginPath(); g.roundRect(pad, ry, rowW, rowH, 22 * u); g.clip();
+        g.fillStyle = COL[t]; g.fillRect(pad, ry, letterW, rowH); g.fillStyle = INK; g.fillRect(pad + letterW, ry, 5 * u, rowH); g.restore();
+        g.lineWidth = 5 * u; g.strokeStyle = INK; g.beginPath(); g.roundRect(pad, ry, rowW, rowH, 22 * u); g.stroke();
+        g.font = "400 " + Math.min(rowH * 0.62, 120 * u) + 'px "Bagel Fat One", "Arial Black", sans-serif';
+        g.textAlign = "center"; g.fillStyle = t === "S" ? "#FFFAF0" : INK; g.fillText(t, pad + letterW / 2, ry + rowH / 2 + Math.min(rowH * 0.22, 42 * u));
+        if (!items.length) return;
+        var ax = pad + letterW + 22 * u, aw = rowW - letterW - 44 * u, ih = 0, iw, per = 1, L, n, h;
+        for (L = 1; L <= 4; L++) {           // try one to four lines and keep whichever shows the bags biggest
+          n = Math.ceil(items.length / L);
+          h = Math.min((rowH - 22 * u) / L - 8 * u, (aw / n - 12 * u) * 280 / 200);
+          if (h > ih) { ih = h; per = n; }
+        }
+        iw = ih * 200 / 280;
+        items.forEach(function (id, k) {
+          var cx = ax + (k % per) * (iw + 12 * u), cy = ry + 11 * u + Math.floor(k / per) * (ih + 8 * u);
+          if (pic[id]) g.drawImage(pic[id], cx, cy, iw, ih);
+        });
+      });
+      g.font = "800 " + 36 * u + 'px "Bricolage Grotesque", system-ui, sans-serif'; g.textAlign = "center";
+      var foot = "Make yours at crunchrank.online", fw = g.measureText(foot).width + 60 * u;
+      g.fillStyle = INK; g.beginPath(); g.roundRect(W / 2 - fw / 2, H - pad * 0.7 - 62 * u, fw, 62 * u, 31 * u); g.fill();
+      g.fillStyle = "#FFFAF0"; g.fillText(foot, W / 2, H - pad * 0.7 - 20 * u);
+      return cv;
+    });
+  }
+  function toBlob(cv) { return new Promise(function (res) { cv.toBlob(res, "image/png"); }); }
+  function shareSay(msg) { $("share-status").textContent = msg; }
+  function needList() { if (ranked()) return true; shareSay("Rank at least one bag first."); return false; }
+  $("share-shape").innerHTML = SHAPES.map(function (x) { return '<button class="chip" type="button" role="radio" data-shape="' + x.key + '" aria-checked="' + (x.key === shape) + '">' + x.label + "</button>"; }).join("");
+  $("share-shape").addEventListener("click", function (e) {
+    var bt = e.target.closest("[data-shape]"); if (!bt) return;
+    shape = bt.dataset.shape;
+    [].forEach.call(this.children, function (c) { c.setAttribute("aria-checked", c === bt); });
+  });
+  $("share-save").addEventListener("click", function () {
+    if (!needList()) return;
+    drawList().then(toBlob).then(function (blob) {
+      var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "my-crisp-tier-list-" + shape + ".png";
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+      shareSay("Saved. Look in your downloads.");
+    });
+  });
+  function listUrl() { return "https://crunchrank.online/#list=" + encodeURIComponent(listToCode(list)); }
+  if (navigator.share && navigator.canShare) {
+    $("share-send").hidden = false;
+    $("share-send").addEventListener("click", function () {
+      if (!needList()) return;
+      drawList().then(toBlob).then(function (blob) {
+        var file = new File([blob], "my-crisp-tier-list.png", { type: "image/png" }), data = { title: "My crisp tier list", text: "My crisp tier list. Make yours:", url: listUrl() };
+        if (navigator.canShare({ files: [file] })) data.files = [file];
+        return navigator.share(data);
+      }).catch(function () { /* closed the share sheet */ });
+    });
+  }
+  $("share-link").addEventListener("click", function () {
+    if (!needList()) return;
+    var url = listUrl();
+    (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { shareSay("Link copied. Anyone who opens it sees your list."); },
+      function () { shareSay(url); });
+  });
 
   function renderAll() { renderChips(); renderBoard(); renderTiers(); if (typeof renderShelf === "function" && shelf) renderShelf(); }
 
@@ -409,9 +589,14 @@
     fillBagSelect(id); chooseBag(id); renderMine();
     if (bag) { $("new-brand").value = $("new-name").value = $("new-where").value = ""; }
     var done = $("rate-done");
-    done.hidden = true; void done.offsetWidth;
+    $("rate-after").hidden = true; void done.offsetWidth;
     done.textContent = "Saved. " + label + " gets " + fmt(overallOf(scores)) + " from you.";
-    done.hidden = false;
+    var cInfo = byId[id], lines = ["Hi crunchrank,", "", "here is my rating" + (bag ? " for a bag that is not on the board yet" : "") + ":", "",
+      "Bag: " + label, "Flavour: " + FLAVOUR_NAME[cInfo.flavour], "Sold: " + REACH_NAME[cInfo.reach] + (cInfo.where ? " (" + cInfo.where + ")" : ""),
+      "How I know it: " + (pick.had === "own" ? "I have a bag right here" : "I have eaten it before"), ""]
+      .concat(CRIT.map(function (k) { return k.label + ": " + fmt(scores[k.key]); })).concat(["Overall: " + fmt(overallOf(scores)), "", "Anything else you should know:", ""]);
+    $("rate-mail").href = "mailto:" + ((window.CRUNCH_CONFIG || {}).submitEmail || "") + "?subject=" + encodeURIComponent("Crisp rating: " + label) + "&body=" + encodeURIComponent(lines.join("\n"));
+    $("rate-after").hidden = false;
     $("rate-error").hidden = true;
     if (window.CRUNCH) window.CRUNCH.crack();
   });
@@ -478,7 +663,7 @@
   /* ---------- Clicks ---------- */
 
   document.addEventListener("click", function (e) {
-    var t = e.target.closest("[data-flavour],[data-reach],[data-sort],[data-open],[data-pick],[data-rate],[data-remove]");
+    var t = e.target.closest("[data-open],[data-pick],[data-rate],[data-remove]");
     if (!t) return;
     var d = t.dataset;
     if (d.pick) { pick[d.pick] = d.value; renderRadios(); var again = form.querySelector('[data-pick="' + d.pick + '"][data-value="' + d.value + '"]'); if (again) again.focus({ preventScroll: true }); }
@@ -497,7 +682,7 @@
       saveMine();
       build(); update(function () {});
       fillBagSelect(""); chooseBag(""); renderMine();
-      $("rate-done").hidden = true;
+      $("rate-after").hidden = true;
     }
   });
   $("sheet-close").addEventListener("click", function () { $("sheet").close(); });

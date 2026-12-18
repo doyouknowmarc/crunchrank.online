@@ -3,9 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>crunchrank: find the best crisps in the world</title>
-<meta name="description" content="Crisps ranked on taste, crunch, price, amount and how easy they are to get. Leaderboard, tier list, and your own ratings.">
+<title>crunchrank: the best crisps in the world, ranked</title>
+<meta name="description" content="The ten best bags of crisps, ranked on taste, crunch, price, amount and how easy they are to get. Build your own tier list, rate a bag and browse every bag on the board.">
+<link rel="canonical" href="https://crunchrank.online/">
 <meta name="theme-color" content="#FFC629">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="crunchrank">
+<meta property="og:url" content="https://crunchrank.online/">
+<meta property="og:title" content="crunchrank: the best crisps in the world, ranked">
+<meta property="og:description" content="Slice open a bag, see the top ten crisps of all time, and build your own tier list to share.">
+<meta property="og:image" content="https://crunchrank.online/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The word crunchrank lying in a pile of paprika crisps, with the line: Find the best crisps in the world.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="crunchrank: the best crisps in the world, ranked">
+<meta name="twitter:description" content="Slice open a bag, see the top ten crisps of all time, and build your own tier list to share.">
+<meta name="twitter:image" content="https://crunchrank.online/og.jpg">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebSite","name":"crunchrank","url":"https://crunchrank.online/","description":"Crisps ranked on taste, crunch, price, amount and availability.","inLanguage":"en"}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
@@ -51,39 +68,53 @@
     <div class="wrap">
       <div class="section-head reveal">
         <h2 class="label" id="board-title">The leaderboard</h2>
-        <p class="lede">Every bag is scored out of ten on five things: taste, crunch, price, how full the bag is, and how easy it is to get hold of. Taste and crunch count the most.</p>
-      </div>
-
-      <div class="panel controls reveal">
-        <div class="control">
-          <span class="control-label" id="flavour-label">Flavour</span>
-          <div class="chips" id="flavour-filter" role="group" aria-labelledby="flavour-label"></div>
-        </div>
-        <div class="control">
-          <span class="control-label" id="reach-label">Sold</span>
-          <div class="chips" id="reach-filter" role="group" aria-labelledby="reach-label"></div>
-        </div>
-        <div class="control">
-          <span class="control-label" id="sort-label">Rank by</span>
-          <div class="chips" id="sort-filter" role="group" aria-labelledby="sort-label"></div>
-        </div>
+        <p class="lede">The ten best bags we have ever opened. Each one is scored out of ten on taste, crunch, price, how full the bag is and how easy it is to get. Taste and crunch count the most.</p>
       </div>
 
       <ol class="podium" id="podium" aria-label="Top three"></ol>
-      <ol class="rows" id="rows" start="4" aria-label="Ranks four and below"></ol>
-      <p class="empty panel" id="board-empty" hidden>No bag matches both filters. Pick a different flavour or region.</p>
+      <ol class="rows" id="rows" start="4" aria-label="Ranks four to ten"></ol>
+      <p class="board-more"><a class="btn btn-quiet" href="#bags" id="board-more">See all bags</a></p>
     </div>
   </section>
 
-  <div class="interlude" data-crisps="0.42" aria-hidden="true"><span class="shout">Now sort them into tiers.</span></div>
+  <div class="interlude" data-crisps="0.42" aria-hidden="true"><span class="shout">Your turn. Rank them.</span></div>
 
   <section class="section" id="tiers" aria-labelledby="tiers-title">
     <div class="wrap">
       <div class="section-head reveal">
-        <h2 class="label" id="tiers-title">The tier list</h2>
-        <p class="lede">S is the bag you hide from your flatmates. D is the bag still left after the party. Pick any bag for the full verdict.</p>
+        <h2 class="label" id="tiers-title">Make your tier list</h2>
+        <p class="lede">S is the bag you hide from your flatmates. D is the bag still left after the party. Pick a bag, then pick its tier, or drag it there. When you are done, save it as a picture and post it.</p>
       </div>
+
+      <div class="maker-bar reveal">
+        <button class="btn btn-quiet" type="button" id="maker-ours">Start from our ranking</button>
+        <button class="btn btn-quiet" type="button" id="maker-clear">Clear the list</button>
+        <span class="maker-hint" id="maker-hint" role="status"></span>
+      </div>
+
       <div class="tier-table" id="tier-table"></div>
+
+      <div class="panel pool" id="pool-wrap">
+        <h3 id="pool-title">Not ranked yet</h3>
+        <div class="pool-items" id="pool" data-drop="pool" aria-labelledby="pool-title"></div>
+      </div>
+
+      <div class="panel share reveal">
+        <div class="share-text">
+          <h3>Show it off</h3>
+          <p>Save your list as a picture in the shape your feed wants, or send a link that opens it on this page.</p>
+        </div>
+        <div class="field">
+          <span class="field-label" id="shape-label">Picture shape</span>
+          <div class="chips" id="share-shape" role="radiogroup" aria-labelledby="shape-label"></div>
+        </div>
+        <div class="share-actions">
+          <button class="btn" type="button" id="share-save">Save the picture</button>
+          <button class="btn btn-quiet" type="button" id="share-send" hidden>Share it</button>
+          <button class="btn btn-quiet" type="button" id="share-link">Copy a link to my list</button>
+        </div>
+        <p class="share-status" id="share-status" role="status"></p>
+      </div>
     </div>
   </section>
 
@@ -151,7 +182,13 @@
         </div>
       </form>
 
-      <p class="rate-done label" id="rate-done" role="status" hidden></p>
+      <div class="rate-after" id="rate-after" hidden>
+        <p class="rate-done label" id="rate-done" role="status"></p>
+        <div class="panel rate-send">
+          <p>Want it on the public board? Send it to us. This opens your email app with everything filled in; you only need to press send.</p>
+          <a class="btn" id="rate-mail" href="#">Send it to crunchrank by email</a>
+        </div>
+      </div>
 
       <div class="mine" id="mine" hidden>
         <h3>Your ratings</h3>
@@ -225,7 +262,8 @@
 
 <script>
   /* trackUrl: where "bag opened" counts are sent. Leave empty to send nothing. */
-  window.CRUNCH_CONFIG = { trackUrl: "" };
+  /* submitEmail: where "send it to crunchrank" emails go. */
+  window.CRUNCH_CONFIG = { trackUrl: "", submitEmail: "hello@crunchrank.online" };
 </script>
 <script src="data.js"></script>
 <script src="app.js"></script>

@@ -956,7 +956,7 @@
     if (finale) { var ft = finale.getBoundingClientRect().top; if (ft < vh * 1.6) px = -ft; }
     return (px / vh) * 2 * halfH0;
   }
-  var finaleArmed = true;
+  var finaleState = 0;                   // 0 waiting, 1 set up and holding, 2 dropped
   window.addEventListener("resize", readScroll);
   window.addEventListener("scroll", readScroll, { passive: true });
   readScroll(); scrollSmooth = scrollP;
@@ -1270,7 +1270,7 @@
   }
 
   function simulate(dt) {
-    if (!calm) { time += dt; if (started) tl += dt; }
+    if (!calm) { time += dt; if (started && finaleState !== 1) tl += dt; }
     U.uTime.value = time;
     if (bag3d) updateBag(dt);
 
@@ -1281,8 +1281,10 @@
 
     if (finale && !CAPTURE && !calm) {     // the headline drops once more when you reach the foot of the page
       var fTop = finale.getBoundingClientRect().top / VH;
-      if (finaleArmed && fTop < 0.45) { finaleArmed = false; reset(); return; }
-      if (fTop > 1.7) finaleArmed = true;
+      // Get ready while the finale is still out of sight, then hold everything until it fills the screen.
+      if (finaleState === 0 && fTop < 1.05) { finaleState = 1; reset(); return; }
+      if (finaleState === 1 && fTop < 0.1) finaleState = 2;
+      if (fTop > 1.7 && finaleState) { if (finaleState === 1) settle(); finaleState = 0; }
     }
     readScroll();
     var sy = window.scrollY;
@@ -1449,6 +1451,7 @@
     if (TOP) {                                         // squash around its middle, not its bottom edge
       titleGroup.position.set(0, ty + titleH / 2 * (1 - sqy * ts), tz - e * 2.5);
     } else titleGroup.position.set(0, ty, tz - e * 2.5);
+    titleGroup.visible = finaleState !== 1;          // never glimpsed before its drop at the foot of the page
     titleGroup.scale.set(sqx * ts, sqy * ts, 1);
     titleGroup.rotation.set(calm ? 0 : -pointer.y * 0.05, calm ? 0 : pointer.x * 0.07, tilt);
   }
