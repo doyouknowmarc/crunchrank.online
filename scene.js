@@ -119,6 +119,17 @@
         var t = ctx.currentTime;
         burst(t, dur + 0.04, "bandpass", 220, 3400, 1.4, 0.55, dur * 0.92);
       },
+      slice: function () {                  // a blade through foil, then the crisps tumbling out
+        var c0 = ensure(); if (!c0 || muted || CAPTURE) return;
+        if (c0.state !== "running") c0.resume();
+        var t = ctx.currentTime + 0.01, i;
+        burst(t, 0.13, "highpass", 1800, 9000, 1.2, 0.75, 0.01);
+        tone(t, "sine", 2600, 5200, 0.09, 0.12);
+        burst(t + 0.1, 0.2, "bandpass", 3200, 1400, 1.5, 0.35, 0.01);
+        for (i = 0; i < 8; i++) burst(t + 0.16 + Math.random() * 0.25, 0.02, "bandpass", 2500 + Math.random() * 3500, 1500, 2, 0.2, 0.002);
+        tone(t + 0.3, "sine", 110, 50, 0.16, 0.4);
+        for (i = 0; i < 26; i++) burst(t + 0.3 + Math.random() * 0.9, 0.01 + Math.random() * 0.02, "bandpass", 2200 + Math.random() * 4500, 1800, 3, 0.08 + Math.random() * 0.16, 0.002);
+      },
       rip: function () {                    // the bag tearing open, then crisps tumbling out
         var c0 = ensure(); if (!c0 || muted || CAPTURE) return;
         if (c0.state !== "running") c0.resume();
@@ -1464,8 +1475,26 @@
 
   /* ---------- the 3D bag (a Forma mesh) and its designs ---------- */
   var BAGS = [
-    { name: "Paprika classic" }, { name: "Midnight kettle" }, { name: "Retro stripe" }, { name: "Comic pop" }, { name: "Silver foil" }
+    { name: "Midnight kettle", v: 1 }, { name: "Retro stripe", v: 2 }, { name: "Comic pop", v: 3 }, { name: "Silver foil", v: 4 }
   ];
+  window.__crunchBagArt = function (i) { return paintBag(BAGS[i].v).front.toDataURL("image/png"); };
+
+  /* Counting which bag people open. Nothing is sent anywhere until an address is set in CRUNCH_CONFIG.trackUrl
+     (index.html) or an analytics script is added to the page; until then the counts stay in this browser. */
+  function track(name, data) {
+    try {
+      var st = JSON.parse(localStorage.getItem("crunchrank-stats") || "{}"), key = name + ":" + data.bag;
+      st[key] = (st[key] || 0) + 1; localStorage.setItem("crunchrank-stats", JSON.stringify(st));
+    } catch (e) { /* ignore */ }
+    try {
+      var cfg = window.CRUNCH_CONFIG || {};
+      if (cfg.trackUrl && navigator.sendBeacon) navigator.sendBeacon(cfg.trackUrl, JSON.stringify({ event: name, bag: data.bag, how: data.how }));
+      if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: name + "/" + data.bag, title: name, event: true });
+      if (window.plausible) window.plausible(name, { props: data });
+      if (window.va) window.va("event", { name: name, data: data });
+    } catch (e) { /* tracking must never break the page */ }
+  }
+
   function paintBag(v) {
     var W = 1024, H = 1434, SEAL = 78, DISPLAY = '"Bagel Fat One", "Arial Black", sans-serif', BODY = '"Bricolage Grotesque", system-ui, sans-serif', INK = "#1A0703";
     function cv() { var c = document.createElement("canvas"); c.width = W; c.height = H; return c; }
@@ -1524,28 +1553,16 @@
       for (var x = 380; x < 644; x += 7 + (x % 3) * 3) b.fillRect(x, 1100, 3 + (x % 4), 130);
     }
     var gloss = 0.45, ink = 0x1a0703, rg;
-    if (v === 0) {                                     // red, sunburst, the classic crisp bag
-      rg = g.createRadialGradient(W / 2, 930, 60, W / 2, 930, 900); rg.addColorStop(0, "#F0421F"); rg.addColorStop(1, "#B81C0A");
-      g.fillStyle = rg; g.fillRect(0, 0, W, H);
-      g.save(); g.globalAlpha = 0.16; rays(g, W / 2, 960, 14, "#FFC629"); g.restore();
-      g.fillStyle = "#A31708"; g.beginPath(); g.moveTo(0, 690); g.bezierCurveTo(300, 610, 724, 610, W, 690); g.lineTo(W, 760); g.bezierCurveTo(724, 680, 300, 680, 0, 760); g.fill();
-      word(g, "crunch", W / 2 - 60, 450, 214, "#FFFAF0", INK, 30, -0.07); word(g, "rank", W / 2 + 40, 628, 214, "#FFFAF0", INK, 30, -0.07);
-      star(g, 826, 205, 108, 78, 12, "#FFC629", INK, 10, 0.2); text(g, "extra", 826, 196, 40, INK, 800, 0.16); text(g, "crunchy", 826, 238, 40, INK, 800, 0.16);
-      pile(g, W / 2, 1010, 1.0, INK);
-      g.fillStyle = "#FFC629"; g.strokeStyle = INK; g.lineWidth = 9; g.beginPath(); g.roundRect(312, 1200, 400, 92, 46); g.fill(); g.stroke();
-      text(g, "Paprika", W / 2, 1263, 58, INK, 800);
-      text(g, "150 g", 150, 1300, 40, "#FFE9C9", 600);
-      seals(g, "#F4EFE2", "rgba(26,7,3,.35)"); backSide("#C2200C", "#FFFAF0", "#FFF4DC", "#F4EFE2", "rgba(26,7,3,.35)");
-    } else if (v === 1) {                              // black and gold, the expensive one
+    if (v === 1) {                                     // black and gold, the expensive one
       g.fillStyle = "#17110D"; g.fillRect(0, 0, W, H);
       g.strokeStyle = "#E9B84A"; g.lineWidth = 5; g.strokeRect(96, 150, W - 192, H - 300); g.lineWidth = 2; g.strokeRect(112, 166, W - 224, H - 332);
       text(g, "small batch", W / 2, 268, 40, "#E9B84A", 600);
-      word(g, "crunchrank", W / 2, 420, 150, "#E9B84A", null, 0, 0);
-      g.fillStyle = "#E9B84A"; g.fillRect(262, 470, 500, 5);
-      text(g, "kettle cooked", W / 2, 540, 52, "#FFF4DC", 600);
-      g.beginPath(); g.arc(W / 2, 860, 250, 0, 6.2832); g.fillStyle = "#241A12"; g.fill(); g.strokeStyle = "#E9B84A"; g.lineWidth = 6; g.stroke();
-      pile(g, W / 2, 870, 0.74, null);
-      text(g, "Smoked paprika", W / 2, 1205, 66, "#E9B84A", 800); text(g, "& sea salt", W / 2, 1270, 46, "#FFF4DC", 600);
+      word(g, "crunchrank", W / 2, 416, 126, "#E9B84A", null, 0, 0);
+      g.fillStyle = "#E9B84A"; g.fillRect(292, 462, 440, 5);
+      text(g, "kettle cooked", W / 2, 532, 50, "#FFF4DC", 600);
+      g.beginPath(); g.arc(W / 2, 830, 232, 0, 6.2832); g.fillStyle = "#241A12"; g.fill(); g.strokeStyle = "#E9B84A"; g.lineWidth = 6; g.stroke();
+      pile(g, W / 2, 840, 0.7, null);
+      text(g, "Smoked paprika", W / 2, 1154, 64, "#E9B84A", 800); text(g, "& sea salt", W / 2, 1214, 44, "#FFF4DC", 600);
       gloss = 0.22; seals(g, "#E9B84A", "rgba(23,17,13,.45)"); backSide("#17110D", "#E9B84A", "#E9D9B0", "#E9B84A", "rgba(23,17,13,.45)");
     } else if (v === 2) {                              // cream with fat stripes, corner-shop retro
       g.fillStyle = "#FFF1D2"; g.fillRect(0, 0, W, H);
@@ -1555,7 +1572,7 @@
       g.fillStyle = "#FFF1D2"; g.beginPath(); g.moveTo(0, 700); g.bezierCurveTo(300, 800, 724, 800, W, 700); g.lineTo(W, 0); g.lineTo(0, 0); g.fill();
       g.beginPath(); g.ellipse(W / 2, 430, 400, 250, -0.06, 0, 6.2832); g.fillStyle = "#D42A12"; g.fill(); g.strokeStyle = INK; g.lineWidth = 11; g.stroke();
       g.beginPath(); g.ellipse(W / 2, 430, 366, 218, -0.06, 0, 6.2832); g.strokeStyle = "#FFF1D2"; g.lineWidth = 5; g.stroke();
-      word(g, "crunchrank", W / 2, 475, 132, "#FFF1D2", INK, 16, -0.06);
+      word(g, "crunchrank", W / 2, 472, 124, "#FFF1D2", INK, 16, -0.06);
       text(g, "the original", W / 2, 330, 44, "#FFC629", 800, -0.06);
       text(g, "Paprika crisps", W / 2, 590, 44, "#FFF1D2", 600, -0.06);
       pile(g, W / 2, 1010, 0.9, INK);
@@ -1567,7 +1584,7 @@
       star(g, W / 2 + 14, 498, 500, 330, 14, INK, null, 0, 0.1);
       star(g, W / 2, 480, 500, 330, 14, "#FFC629", INK, 12, 0.1);
       star(g, W / 2, 480, 400, 270, 14, "#FFFAF0", null, 0, 0.32);
-      word(g, "crunch", W / 2 - 16, 470, 196, "#D42A12", INK, 26, -0.1); word(g, "rank", W / 2 + 40, 630, 196, "#D42A12", INK, 26, -0.1);
+      word(g, "crunch", W / 2 - 24, 462, 180, "#D42A12", INK, 24, -0.1); word(g, "rank", W / 2 + 26, 612, 180, "#D42A12", INK, 24, -0.1);
       pile(g, W / 2 - 40, 1030, 0.95, INK);
       g.fillStyle = "#FFFAF0"; g.strokeStyle = INK; g.lineWidth = 9;
       g.beginPath(); g.ellipse(790, 880, 170, 92, -0.12, 0, 6.2832); g.fill(); g.stroke();
@@ -1580,8 +1597,8 @@
       [[0, "#8E949C"], [0.12, "#E9ECEF"], [0.27, "#A9AFB7"], [0.45, "#F6F7F8"], [0.62, "#B4BAC1"], [0.8, "#EDEFF1"], [1, "#878D95"]].forEach(function (q) { lg.addColorStop(q[0], q[1]); });
       g.fillStyle = lg; g.fillRect(0, 0, W, H);
       g.fillStyle = "#D42A12"; g.fillRect(0, 330, W, 400); g.fillStyle = INK; g.fillRect(0, 322, W, 9); g.fillRect(0, 729, W, 9);
-      word(g, "crunchrank", W / 2, 560, 158, "#FFFAF0", INK, 20, 0);
-      text(g, "paprika crisps", W / 2, 668, 50, "#FFE9C9", 600);
+      word(g, "crunchrank", W / 2, 552, 130, "#FFFAF0", INK, 18, 0);
+      text(g, "paprika crisps", W / 2, 656, 48, "#FFE9C9", 600);
       pile(g, W / 2, 1010, 0.92, INK);
       text(g, "No. 1 on the board", W / 2, 240, 46, INK, 800);
       text(g, "150 g", W / 2, 1290, 44, INK, 800);
@@ -1592,7 +1609,7 @@
   function makeBag3d(button) {
     var geo = MODELS.bag, texF = new THREE.CanvasTexture(document.createElement("canvas")), texB = new THREE.CanvasTexture(document.createElement("canvas"));
     [texF, texB].forEach(function (t) { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; });
-    var uGloss = { value: 0.45 }, uInk = { value: new THREE.Color(0x1a0703) };
+    var uGloss = { value: 0.45 }, uInk = { value: new THREE.Color(0x1a0703) }, uCutP = { value: new THREE.Vector2(0, 0.4) }, uCutN = { value: new THREE.Vector2(-0.29, 0.957) }, uOpen = { value: 0 };
     var VERT = [
       "uniform float uW, uFlip; varying vec3 vP, vN; varying vec2 vUv;",
       "void main(){",
@@ -1600,25 +1617,27 @@
       "  vUv = vec2(position.x * 0.5 + 0.5, position.y / 2.8 + 0.5); if (uFlip > 0.5) vUv.x = 1.0 - vUv.x;",
       "  gl_Position = projectionMatrix * modelViewMatrix * vec4(position + normal * uW, 1.0);",
       "}"].join("\n");
-    var TEAR = "  float tear = 0.5 + 0.1 * vP.x + 0.11 * abs(fract(vP.x * 2.7 + 0.2) - 0.5);\n  if ((vP.y - tear) * uPart < 0.0) discard;\n";
+    var CUT = "  float side = dot(vP.xy - uCutP, uCutN);\n  if (side * uPart < 0.0) discard;\n";      // one straight cut; each half keeps its own side
     function mat(tex, part, flip, hull) {
       return new THREE.ShaderMaterial({
-        uniforms: { uMap: { value: tex }, uPart: { value: part }, uFlip: { value: flip }, uW: { value: hull ? 0.028 : 0 }, uGloss: uGloss, uInk: uInk },
+        uniforms: { uMap: { value: tex }, uPart: { value: part }, uFlip: { value: flip }, uW: { value: hull ? 0.028 : 0 }, uGloss: uGloss, uInk: uInk, uCutP: uCutP, uCutN: uCutN, uOpen: uOpen },
         side: hull ? THREE.BackSide : THREE.DoubleSide,
         vertexShader: VERT,
         fragmentShader: hull
-          ? "uniform float uPart; uniform vec3 uInk; varying vec3 vP;\nvoid main(){\n" + TEAR + "  gl_FragColor = vec4(uInk, 1.0);\n  #include <colorspace_fragment>\n}"
-          : ["uniform sampler2D uMap; uniform float uPart, uGloss; varying vec3 vP, vN; varying vec2 vUv;",
+          ? "uniform float uPart; uniform vec3 uInk; uniform vec2 uCutP, uCutN; varying vec3 vP;\nvoid main(){\n" + CUT + "  gl_FragColor = vec4(uInk, 1.0);\n  #include <colorspace_fragment>\n}"
+          : ["uniform sampler2D uMap; uniform float uPart, uGloss, uOpen; uniform vec2 uCutP, uCutN; varying vec3 vP, vN; varying vec2 vUv;",
              "void main(){",
-             TEAR,
-             "  vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;",
+             CUT,
+             "  vec3 n = normalize(vN); bool inside = !gl_FrontFacing; if (inside) n = -n;",
              "  vec3 col = texture2D(uMap, vUv).rgb;",
+             "  if (inside) col = vec3(0.62, 0.64, 0.67) + 0.2 * sin(vP.x * 9.0 + vP.y * 3.0);",          // the bare foil inside the bag
              "  float diff = dot(n, normalize(vec3(-0.45, 0.6, 0.66)));",
-             "  col *= mix(0.6, 1.0, smoothstep(-0.05, 0.55, diff));",                                   // soft two-tone shading
+             "  col *= mix(0.6, 1.0, smoothstep(-0.05, 0.55, diff));",
              "  float spec = pow(max(dot(n, normalize(vec3(-0.3, 0.55, 0.78))), 0.0), 26.0);",
-             "  float streak = pow(max(1.0 - abs(n.x * 1.9 + 0.62), 0.0), 5.0) + 0.6 * pow(max(1.0 - abs(n.x * 1.9 - 0.95), 0.0), 7.0);",   // long foil highlights
+             "  float streak = pow(max(1.0 - abs(n.x * 1.9 + 0.62), 0.0), 5.0) + 0.6 * pow(max(1.0 - abs(n.x * 1.9 - 0.95), 0.0), 7.0);",
              "  col += (smoothstep(0.3, 0.6, spec) * 0.5 + streak * 0.55) * uGloss;",
              "  col *= 1.0 - 0.35 * pow(1.0 - abs(n.z), 3.0);",
+             "  col = mix(col, vec3(0.1, 0.03, 0.01), uOpen * (1.0 - smoothstep(0.012, 0.03, abs(side))));",   // inked edge along the cut
              "  gl_FragColor = vec4(col, 1.0);",
              "  #include <colorspace_fragment>",
              "}"].join("\n")
@@ -1635,120 +1654,166 @@
       });
       group.add(h); halves.push(h);
     });
+    // the blade: a bright streak that runs along the cut
+    var slash = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthTest: false }));
+    slash.renderOrder = 20; group.add(slash);
     scene.add(group);
-    bag3d = { group: group, top: halves[0], bottom: halves[1], ripAt: null, born: null, hover: 0, over: false, button: button, design: 0 };
-    function setDesign(i) {
-      var d = paintBag(i);
+    bag3d = { group: group, top: halves[0], bottom: halves[1], slash: slash, ripAt: null, born: null, hover: 0, over: false, button: button, design: 0,
+              off: 0, drag: null, leaving: 0, cutP: uCutP.value, cutN: uCutN.value, open: uOpen, ang: 0.29 };
+    bag3d.setDesign = function (i, quiet) {
+      i = (i + BAGS.length) % BAGS.length;
+      var d = paintBag(BAGS[i].v);
       texF.image = d.front; texB.image = d.back; texF.needsUpdate = texB.needsUpdate = true;
       uGloss.value = d.gloss; uInk.value.set(d.ink);
-      bag3d.design = i; bag3d.born = null;
-      try { localStorage.setItem("crunchrank-bag", String(i)); } catch (e) { /* ignore */ }
-      [].forEach.call(document.querySelectorAll(".bag-pick button"), function (b, k) { b.setAttribute("aria-pressed", k === i); });
-      var nm = document.querySelector(".bag-pick-name"); if (nm) nm.textContent = BAGS[i].name;
-    }
-    button.addEventListener("pointerenter", function () { bag3d && (bag3d.over = true); });
-    button.addEventListener("pointerleave", function () { bag3d && (bag3d.over = false); });
-    // design picker: only here while the bag design is being chosen
-    var bar = document.createElement("div");
-    bar.className = "bag-pick";
-    bar.innerHTML = '<span class="bag-pick-label">Bag</span>' + BAGS.map(function (d, i) { return '<button type="button" aria-label="' + d.name + '">' + (i + 1) + "</button>"; }).join("") + '<span class="bag-pick-name"></span>';
-    document.querySelector(".hero-stage").appendChild(bar);
-    bar.addEventListener("click", function (ev) {
-      var bt = ev.target.closest("button"); if (!bt) return;
-      setDesign([].indexOf.call(bar.querySelectorAll("button"), bt));
-    });
-    var want = parseInt(params.get("bag"), 10) - 1;
-    if (!(want >= 0 && want < BAGS.length)) { try { want = parseInt(localStorage.getItem("crunchrank-bag"), 10); } catch (e) { want = 0; } }
-    setDesign(want >= 0 && want < BAGS.length ? want : 0);
+      bag3d.design = i;
+      if (!quiet) { try { localStorage.setItem("crunchrank-bag", BAGS[i].name); } catch (e) { /* ignore */ } }
+      [].forEach.call(document.querySelectorAll(".bag-dots button"), function (b, k) { b.setAttribute("aria-pressed", k === i); });
+      var nm = document.querySelector(".bag-name"); if (nm) nm.textContent = BAGS[i].name;
+    };
+    bag3d.go = function (dir) { if (bag3d && !bag3d.leaving && bag3d.ripAt === null) { bag3d.leaving = dir; bag3d.drag = null; } };
+    button.addEventListener("pointerenter", function () { if (bag3d) bag3d.over = true; });
+    button.addEventListener("pointerleave", function () { if (bag3d) bag3d.over = false; });
+    var want = -1, asked = params.get("bag"), saved = null;
+    try { saved = localStorage.getItem("crunchrank-bag"); } catch (e) { /* ignore */ }
+    BAGS.forEach(function (b, k) { if (asked && (String(k + 1) === asked || b.name.toLowerCase().indexOf(asked.toLowerCase()) === 0)) want = k; });
+    if (want < 0) BAGS.forEach(function (b, k) { if (b.name === saved) want = k; });
+    bag3d.start = want >= 0 ? want : Math.floor(Math.random() * BAGS.length);      // a first-time visitor gets a random bag, so the counts are fair
   }
   function updateBag(dt) {
     var B = bag3d, BZ = 2, hh = TAN * (CAM_Z - BZ), hw = hh * camera.aspect;
-    var k = Math.min(2 * hh * 0.68 / 2.8, 2 * hw * 0.74 / 2.0), y = hh * 0.07;
+    var k = Math.min(2 * hh * 0.66 / 2.8, 2 * hw * 0.7 / 2.0), y = hh * 0.09;
     BAG_Y = y;
     if (B.born === null) B.born = time;
     var a = Math.min((time - B.born) / 0.55, 1), pop = a - 1; pop = 1 + 2.7 * pop * pop * pop + 1.7 * pop * pop;   // pops in
-    B.hover += ((B.over ? 1 : 0) - B.hover) * Math.min(1, dt * 10);
+    B.hover += ((B.over && !B.drag ? 1 : 0) - B.hover) * Math.min(1, dt * 10);
+    var pxPerUnit = VH / (2 * hh);
     if (B.button) {                                      // the invisible button sits exactly on the bag
-      var pxH = 2.8 * k / (2 * hh) * VH, pxW = pxH * 2 / 2.8;
-      if (Math.abs(pxH - (B.pxH || 0)) > 1) { B.pxH = pxH; B.button.style.width = pxW.toFixed(0) + "px"; B.button.style.height = pxH.toFixed(0) + "px"; B.button.style.marginBottom = (2 * y / (2 * hh) * VH).toFixed(0) + "px"; }
+      var pxH = 2.8 * k * pxPerUnit, pxW = pxH * 2 / 2.8;
+      if (Math.abs(pxH - (B.pxH || 0)) > 1) {
+        B.pxH = pxH; B.button.style.width = pxW.toFixed(0) + "px"; B.button.style.height = pxH.toFixed(0) + "px";
+        B.button.style.marginBottom = (2 * y * pxPerUnit).toFixed(0) + "px";
+        document.documentElement.style.setProperty("--bag-w", pxW.toFixed(0) + "px");
+        document.documentElement.style.setProperty("--bag-h", pxH.toFixed(0) + "px");
+      }
     }
     if (B.ripAt === null) {
-      B.group.position.set(0, y + Math.sin(time * 1.3) * 0.07, BZ);
-      B.group.rotation.set(Math.sin(time * 0.6) * 0.07, Math.sin(time * 0.85) * 0.42, Math.sin(time * 0.7 + 1) * 0.05);
-      B.group.scale.setScalar(k * pop * (1 + 0.06 * B.hover));
+      var far = hw + 2.0 * k;                            // just off the edge of the screen
+      if (B.leaving) {                                   // sliding out, then the next design slides in from the other side
+        B.off += B.leaving * dt * far * 7;
+        if (Math.abs(B.off) > far) { B.setDesign(B.design - B.leaving); B.off = -B.leaving * far; B.leaving = 0; }
+      } else {
+        var target = B.drag && B.drag.on ? B.drag.dx / pxPerUnit : 0;
+        B.off += (target - B.off) * Math.min(1, dt * (B.drag && B.drag.on ? 30 : 9));
+      }
+      B.group.position.set(B.off, y + Math.sin(time * 1.3) * 0.07, BZ);
+      B.group.rotation.set(Math.sin(time * 0.6) * 0.07, Math.sin(time * 0.85) * 0.36 + B.off * 0.12, Math.sin(time * 0.7 + 1) * 0.05 - B.off * 0.035);
+      B.group.scale.setScalar(k * pop * (1 + 0.05 * B.hover));
       return;
     }
-    var t = time - B.ripAt;
-    if (t > 1.5) {
+    var t = time - B.ripAt, dx = Math.cos(B.ang), dy = Math.sin(B.ang);
+    if (t > 1.7) {
       scene.remove(B.group);
       B.group.traverse(function (o) { if (o.material) o.material.dispose(); });
       bag3d = null; return;
     }
-    var e = t * t;
-    B.top.position.set(-1.6 * t - 6 * e, 0.5 * t + 9 * e, 1.5 * t);
-    B.top.rotation.set(-2.2 * t, 0.6 * t, 3.4 * t);
-    B.bottom.position.set(1.2 * t + 2.5 * e, -0.4 * t - 13 * e, 1.0 * t);
-    B.bottom.rotation.set(1.6 * t, -0.8 * t, -2.6 * t);
+    // the blade goes through first
+    var sw = Math.min(t / 0.09, 1);
+    B.slash.position.set(B.cutP.x + dx * (sw - 0.5) * 0.9, B.cutP.y + dy * (sw - 0.5) * 0.9, 0.6);
+    B.slash.rotation.z = B.ang; B.slash.scale.set(0.2 + 3.4 * sw, 0.07 * (1 - sw * 0.5), 1);
+    B.slash.material.opacity = t < 0.09 ? 1 : Math.max(0, 1 - (t - 0.09) / 0.22);
+    // then the top slides off along the cut and both halves drop
+    var s1 = Math.min(Math.max((t - 0.07) / 0.3, 0), 1); s1 = s1 * s1 * (3 - 2 * s1);
+    var t2 = Math.max(t - 0.3, 0), e2 = t2 * t2;
+    B.top.position.set(dx * (0.34 * s1 + 2.2 * t2) - B.cutN.x * 0.05 * s1, dy * (0.34 * s1 + 2.2 * t2) + B.cutN.y * 0.05 * s1 + 1.2 * t2 - 11 * e2, 0.9 * t2);
+    B.top.rotation.set(-1.4 * t2, 0.5 * t2, -0.25 * s1 * 0.4 - 2.1 * t2);
+    B.bottom.position.set(-dx * 0.1 * s1 - 0.9 * t2, -dy * 0.1 * s1 - 0.5 * t2 - 12 * e2, 0.5 * t2);
+    B.bottom.rotation.set(1.1 * t2, -0.5 * t2, 0.04 * s1 + 1.5 * t2);
   }
 
-  /* The intro: a bag of crisps. Ripping it open (a click, which is also what lets the browser play sound)
-     pours the crisps out and brings the headline down. Scrolling instead opens it without sound. */
-  var started = CAPTURE || calm || WARP !== 1 || window.scrollY > 20;
+  /* The intro: a bag of crisps. Pick one with the arrows or by dragging, then slice it open with a click
+     (which is also what lets the browser play sound): the crisps pour out and the headline comes down.
+     Scrolling instead opens the bag without sound. */
+  var started = CAPTURE || calm || WARP !== 1 || window.scrollY > 20 || !(MODELS && MODELS.bag);
   var startedAt = 0, TOUCH = window.matchMedia("(pointer: coarse)").matches;
   var cueText = document.querySelector(".hero-cue span"), cueOld = cueText ? cueText.textContent : "";
-  var bag = null;
-  function bagSVG() {
-    var crimp = "", x;
-    for (x = 30; x < 176; x += 7) crimp += '<path d="M' + x + ' 9v17M' + x + ' 255v17" stroke="#1A0703" stroke-width="1.6" opacity=".45"/>';
-    return '<svg viewBox="-8 -4 216 288" aria-hidden="true">' +
-      '<rect x="24" y="7" width="152" height="21" rx="3" fill="#F4EFE2" stroke="#1A0703" stroke-width="5"/>' +
-      '<rect x="24" y="253" width="152" height="21" rx="3" fill="#F4EFE2" stroke="#1A0703" stroke-width="5"/>' + crimp +
-      '<path d="M24 27C8 90 8 190 24 254L176 254C192 190 192 90 176 27Z" fill="#D42A12" stroke="#1A0703" stroke-width="5" stroke-linejoin="round"/>' +
-      '<path d="M14 168C60 140 140 140 186 168L187 214C140 190 60 190 13 214Z" fill="#A31708"/>' +
-      '<path d="M38 40C24 96 24 188 38 242C33 190 35 96 52 40Z" fill="#fff" opacity=".3"/>' +
-      '<g transform="rotate(-7 100 108)"><text x="100" y="118" text-anchor="middle" font-family="\'Bagel Fat One\',\'Arial Black\',sans-serif" font-size="31" fill="#FFFAF0" stroke="#1A0703" stroke-width="7" stroke-linejoin="round" paint-order="stroke">crunchrank</text></g>' +
-      '<g transform="translate(150 62) rotate(12)"><polygon points="0,-25 7,-12 21,-14 14,-1 24,9 10,11 8,25 -3,15 -16,21 -14,7 -25,-2 -12,-8 -13,-22" fill="#FFC629" stroke="#1A0703" stroke-width="3.5" stroke-linejoin="round"/>' +
-      '<text y="4" text-anchor="middle" font-family="\'Bricolage Grotesque\',system-ui,sans-serif" font-weight="800" font-size="9.5" fill="#1A0703">paprika</text></g>' +
-      '<g stroke="#1A0703" stroke-width="3.5"><ellipse cx="82" cy="206" rx="25" ry="17" fill="#F2AE35" transform="rotate(-18 82 206)"/><ellipse cx="122" cy="200" rx="23" ry="16" fill="#F9C54E" transform="rotate(20 122 200)"/><ellipse cx="102" cy="222" rx="26" ry="16" fill="#F2AE35" transform="rotate(4 102 222)"/></g>' +
-      '<g fill="#D42A12"><circle cx="76" cy="203" r="2"/><circle cx="90" cy="211" r="1.7"/><circle cx="124" cy="197" r="2"/><circle cx="112" cy="204" r="1.6"/><circle cx="98" cy="224" r="2"/><circle cx="112" cy="220" r="1.7"/></g>' +
-      "</svg>";
-  }
-  function begin(withSound) {
+  var bag = null, bagUi = [];
+  function begin(how, cutFrac) {
     if (started) return;
     started = true; startedAt = performance.now();
-    tl = -0.5; pourAt = time;                         // the crisps get half a second to spill before the headline starts to fall
-    if (withSound) Sound.rip();
+    tl = -0.75; pourAt = time + 0.16;                  // the cut, then the crisps spill, then the headline starts to fall
+    if (bag3d) {
+      var sign = Math.random() < 0.5 ? -1 : 1;         // which way the blade travels
+      bag3d.ang = 0.3 * sign;
+      bag3d.cutN.set(-Math.sin(bag3d.ang), Math.cos(bag3d.ang));
+      bag3d.cutP.set(0, cutFrac === undefined ? 0.45 : Math.min(0.95, Math.max(-0.55, (0.5 - cutFrac) * 2.8)));
+      bag3d.open.value = 1; bag3d.ripAt = time; bag3d.off = 0;
+      track("bag_open", { bag: BAGS[bag3d.design].name, how: how });
+    }
+    if (how === "slice") Sound.slice();
     if (cueText) cueText.textContent = cueOld;
     document.documentElement.classList.remove("waiting");
-    if (bag3d) bag3d.ripAt = time;
-    var pickBar = document.querySelector(".bag-pick"); if (pickBar) pickBar.remove();
-    if (bag) { bag.classList.add("ripped"); bag.disabled = true; var old = bag; setTimeout(function () { old.remove(); }, 1100); bag = null; }
+    bagUi.forEach(function (el) { el.remove(); }); bagUi = []; bag = null;
   }
   function soundChanged() { document.dispatchEvent(new Event("crunch-sound")); }
   Sound.watch(soundChanged);
   if (!started) {
     pourAt = Infinity;                                // nothing is out of the bag yet
     document.documentElement.classList.add("waiting");
-    if (cueText) cueText.textContent = TOUCH ? "Tap the bag to rip it open" : "Click the bag to rip it open";
+    if (cueText) cueText.textContent = TOUCH ? "Tap the bag to slice it open" : "Click the bag to slice it open";
+    var stage = document.querySelector(".hero-stage");
     bag = document.createElement("button");
-    bag.type = "button"; bag.className = "bag-intro"; bag.setAttribute("aria-label", "Rip the bag of crisps open");
-    var zig = [], zi, zn = 11;                        // one jagged tear line shared by both halves
-    for (zi = 0; zi <= zn; zi++) zig.push([(zi / zn) * 100, 33 + (zi / zn) * 9 + (zi % 2 ? 3.2 : -3.2)]);
-    var down = zig.map(function (q) { return q[0].toFixed(1) + "% " + q[1].toFixed(1) + "%"; });
-    var art = bagSVG();
-    if (MODELS && MODELS.bag) { makeBag3d(bag); bag.innerHTML = '<span class="bag-burst"></span>'; }
-    else bag.innerHTML = '<span class="bag-burst"></span>' +
-      '<span class="bag-half bag-top" style="clip-path:polygon(0 0,100% 0,' + down.slice().reverse().join(",") + ')">' + art + "</span>" +
-      '<span class="bag-half bag-bottom" style="clip-path:polygon(' + down.join(",") + ',100% 100%,0 100%)">' + art + "</span>";
-    document.querySelector(".hero-stage").appendChild(bag);
-    window.addEventListener("click", function (ev) {  // a click anywhere on the hero rips it too, so nobody has to aim
-      if (started || (ev.target.closest && ev.target.closest(".nav, .bag-pick"))) return;
-      if (ev.target.closest && ev.target.closest(".hero-cue")) ev.preventDefault();
-      begin(true);
-    }, true);
-    document.querySelector(".hero-cue").addEventListener("click", function (ev) { if (performance.now() - startedAt < 500) ev.preventDefault(); });
-    ["wheel", "touchmove", "scroll"].forEach(function (ev) { window.addEventListener(ev, function () { begin(false); }, { passive: true, once: true }); });
+    bag.type = "button"; bag.className = "bag-intro"; bag.setAttribute("aria-label", "Slice the bag of crisps open");
+    makeBag3d(bag);
+    var chev = function (d) { return '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="' + d + '" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'; };
+    var prev = document.createElement("button"), next = document.createElement("button"), bar = document.createElement("div");
+    prev.type = next.type = "button"; prev.className = "bag-nav bag-prev"; next.className = "bag-nav bag-next";
+    prev.setAttribute("aria-label", "Previous bag"); next.setAttribute("aria-label", "Next bag");
+    prev.innerHTML = chev("M15 5l-7 7 7 7"); next.innerHTML = chev("M9 5l7 7-7 7");
+    bar.className = "bag-pick";
+    bar.innerHTML = '<span class="bag-name" aria-live="polite"></span><span class="bag-dots">' + BAGS.map(function (d) { return '<button type="button" aria-label="' + d.name + '"></button>'; }).join("") + "</span>";
+    [bag, prev, next, bar].forEach(function (el) { stage.appendChild(el); bagUi.push(el); });
+    bag3d.setDesign(bag3d.start, true);
+    prev.addEventListener("click", function () { bag3d.go(1); });      // the current bag leaves to the right, the previous one comes in from the left
+    next.addEventListener("click", function () { bag3d.go(-1); });
+    bar.addEventListener("click", function (ev) {
+      var bt = ev.target.closest("button"); if (!bt || !bag3d) return;
+      var to = [].indexOf.call(bar.querySelectorAll("button"), bt);
+      if (to !== bag3d.design) { bag3d.leaving = to > bag3d.design ? -1 : 1; bag3d.design = to + bag3d.leaving; }
+    });
+    // dragging sideways flips through the bags
+    var dragged = 0;
+    stage.addEventListener("pointerdown", function (ev) {
+      if (started || !bag3d || bag3d.leaving || (ev.target.closest && ev.target.closest(".bag-nav, .bag-pick, .hero-cue"))) return;
+      bag3d.drag = { x: ev.clientX, y: ev.clientY, dx: 0, on: false, id: ev.pointerId };
+    });
+    window.addEventListener("pointermove", function (ev) {
+      var d = bag3d && bag3d.drag; if (!d || ev.pointerId !== d.id) return;
+      d.dx = ev.clientX - d.x;
+      if (!d.on && Math.abs(d.dx) > 10 && Math.abs(d.dx) > Math.abs(ev.clientY - d.y)) { d.on = true; document.documentElement.classList.add("bag-dragging"); }
+    }, { passive: true });
+    var endDrag = function (ev) {
+      var d = bag3d && bag3d.drag; if (!d || (ev.pointerId !== undefined && ev.pointerId !== d.id)) return;
+      document.documentElement.classList.remove("bag-dragging");
+      if (d.on) { dragged = performance.now(); if (Math.abs(d.dx) > 70) { bag3d.leaving = d.dx > 0 ? 1 : -1; } }
+      bag3d.drag = null;
+    };
+    window.addEventListener("pointerup", endDrag); window.addEventListener("pointercancel", endDrag);
+    bag.addEventListener("click", function (ev) {
+      if (performance.now() - dragged < 350) return;  // that was the end of a drag, not a slice
+      var r = bag.getBoundingClientRect();
+      begin("slice", ev.clientY ? (ev.clientY - r.top) / r.height : undefined);
+    });
+    window.addEventListener("keydown", function (ev) {
+      if (started || !bag3d) return;
+      if (ev.key === "ArrowLeft") bag3d.go(1); else if (ev.key === "ArrowRight") bag3d.go(-1);
+    });
+    document.querySelector(".hero-cue").addEventListener("click", function (ev) {
+      if (!started) { ev.preventDefault(); begin("slice"); } else if (performance.now() - startedAt < 500) ev.preventDefault();
+    });
+    ["wheel", "scroll"].forEach(function (ev) { window.addEventListener(ev, function () { begin("scroll"); }, { passive: true, once: true }); });
+    window.addEventListener("touchmove", function () { if (!(bag3d && bag3d.drag && bag3d.drag.on) && window.scrollY > 4) begin("scroll"); }, { passive: true });
   }
+
   if (calm && !CAPTURE) settle(); else reset();
   if (CAPTURE) calm = false;
   document.documentElement.classList.add("has-scene");

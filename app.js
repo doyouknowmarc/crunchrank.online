@@ -273,7 +273,7 @@
     watch();
   }
 
-  function renderAll() { renderChips(); renderBoard(); renderTiers(); }
+  function renderAll() { renderChips(); renderBoard(); renderTiers(); if (typeof renderShelf === "function" && shelf) renderShelf(); }
 
   function update(change) {
     var apply = function () {
@@ -426,6 +426,54 @@
         '<button class="mine-remove" type="button" data-remove="' + esc(m.id) + '">Remove' + (m.bag ? " this bag" : " my rating") + "</button></li>";
     }).join("");
   }
+
+  /* ---------- All bags: a searchable shelf of everything in the data ---------- */
+
+  var shelf = { q: "", flavour: "all", reach: "all", tier: "all", sort: "overall" };
+  var SHELF_SORTS = [["overall", "Best overall"], ["taste", "Best taste"], ["crunch", "Loudest crunch"], ["price", "Best price"], ["amount", "Fullest bag"], ["avail", "Easiest to get"], ["name", "Name, A to Z"], ["brand", "Brand, A to Z"]];
+  function options(el, list, value) {
+    el.innerHTML = list.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === value ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("");
+  }
+  options($("shelf-flavour"), [["all", "Any flavour"]].concat(FLAVOURS.slice(1).map(function (f) { return [f.key, f.label]; })), "all");
+  options($("shelf-reach"), [["all", "Anywhere"]].concat(REACH.slice(1).map(function (f) { return [f.key, f.label]; })), "all");
+  options($("shelf-tier"), [["all", "Any tier"]].concat(TIERS.map(function (t) { return [t, "Tier " + t]; })), "all");
+  options($("shelf-sort"), SHELF_SORTS, "overall");
+
+  function renderShelf() {
+    var words = shelf.q.toLowerCase().split(/\s+/).filter(Boolean);
+    var list = crisps.filter(function (c) {
+      var hay = (c.brand + " " + c.name + " " + c.country + " " + (c.where || "") + " " + FLAVOUR_NAME[c.flavour] + " " + c.cut).toLowerCase();
+      return (shelf.flavour === "all" || c.flavour === shelf.flavour) && (shelf.reach === "all" || c.reach === shelf.reach) &&
+        (shelf.tier === "all" || c.tier === shelf.tier) && words.every(function (w) { return hay.indexOf(w) >= 0; });
+    });
+    var k = shelf.sort;
+    list.sort(k === "name" || k === "brand"
+      ? function (a, b) { return a[k].localeCompare(b[k]) || a.name.localeCompare(b.name); }
+      : function (a, b) { return b[k] - a[k] || b.overall - a.overall; });
+    $("shelf").innerHTML = list.map(function (c) {
+      var extra = k !== "overall" && k !== "name" && k !== "brand" ? CRIT.filter(function (x) { return x.key === k; })[0] : null;
+      return '<li class="card">' +
+        '<button class="card-pic" type="button" data-open="' + c.id + '" aria-label="Details for ' + esc(c.brand + " " + c.name) + '">' + packSVG(c) +
+        '<span class="tier-badge" data-tier="' + c.tier + '">' + c.tier + "</span></button>" +
+        '<div class="card-body"><span class="card-brand">' + esc(c.brand) + "</span>" +
+        '<button class="card-name" type="button" data-open="' + c.id + '">' + esc(c.name) + "</button>" +
+        '<div class="card-score"><strong>' + fmt(c.overall) + "</strong><span>overall" + (extra ? ", " + extra.label.toLowerCase() + " " + fmt(c[extra.key]) : "") + "</span></div>" +
+        '<div class="card-tags">' + flavourTag(c) + reachTag(c) + yoursTag(c) + "</div>" +
+        '<a class="buy quiet" href="' + c.buy + '" target="_blank" rel="noopener">Buy</a></div></li>';
+    }).join("");
+    $("shelf-count").textContent = list.length === crisps.length ? "All " + crisps.length + " bags" : list.length + " of " + crisps.length + " bags";
+    $("shelf-empty").hidden = list.length > 0;
+  }
+  $("shelf-tools").addEventListener("input", function () {
+    shelf.q = $("shelf-q").value.trim(); shelf.flavour = $("shelf-flavour").value; shelf.reach = $("shelf-reach").value;
+    shelf.tier = $("shelf-tier").value; shelf.sort = $("shelf-sort").value;
+    renderShelf();
+  });
+  $("shelf-reset").addEventListener("click", function () {
+    $("shelf-q").value = ""; $("shelf-flavour").value = $("shelf-reach").value = $("shelf-tier").value = "all";
+    shelf.q = ""; shelf.flavour = shelf.reach = shelf.tier = "all";
+    renderShelf(); $("shelf-q").focus();
+  });
 
   /* ---------- Clicks ---------- */
 

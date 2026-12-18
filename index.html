@@ -28,6 +28,7 @@
     <a href="#leaderboard">Leaderboard</a>
     <a href="#tiers">Tier list</a>
     <a href="#rate">Rate a bag</a>
+    <a href="#bags">All bags</a>
     <button class="nav-sound" id="sound-toggle" type="button" aria-pressed="true" hidden>Sound on</button>
   </div>
 </nav>
@@ -159,6 +160,47 @@
       </div>
     </div>
   </section>
+
+  <div class="interlude" data-crisps="0.42" aria-hidden="true"><span class="shout">Every bag we know.</span></div>
+
+  <section class="section" id="bags" aria-labelledby="bags-title">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <h2 class="label" id="bags-title">All bags</h2>
+        <p class="lede">Everything on the board in one place. Search for a brand, narrow it down, and open any bag for its scores.</p>
+      </div>
+
+      <form class="panel shelf-tools reveal" id="shelf-tools" role="search" onsubmit="return false">
+        <div class="field shelf-search">
+          <label for="shelf-q">Search</label>
+          <input id="shelf-q" type="search" placeholder="Brand or name, for example Kettle" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="shelf-flavour">Flavour</label>
+          <select id="shelf-flavour"></select>
+        </div>
+        <div class="field">
+          <label for="shelf-reach">Sold</label>
+          <select id="shelf-reach"></select>
+        </div>
+        <div class="field">
+          <label for="shelf-tier">Tier</label>
+          <select id="shelf-tier"></select>
+        </div>
+        <div class="field">
+          <label for="shelf-sort">Sort by</label>
+          <select id="shelf-sort"></select>
+        </div>
+      </form>
+
+      <p class="shelf-count" id="shelf-count" role="status"></p>
+      <ul class="shelf" id="shelf"></ul>
+      <div class="empty panel" id="shelf-empty" hidden>
+        <p>No bag matches that. Check the spelling or loosen the filters.</p>
+        <button class="btn btn-quiet" type="button" id="shelf-reset">Show all bags</button>
+      </div>
+    </div>
+  </section>
 </main>
 
 <footer class="finale" data-crisps="0" data-finale>
@@ -181,6 +223,10 @@
   <div class="sheet-body" id="sheet-body"></div>
 </dialog>
 
+<script>
+  /* trackUrl: where "bag opened" counts are sent. Leave empty to send nothing. */
+  window.CRUNCH_CONFIG = { trackUrl: "" };
+</script>
 <script src="data.js"></script>
 <script src="app.js"></script>
 <script src="scene.js"></script>
