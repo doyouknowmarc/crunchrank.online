@@ -119,6 +119,15 @@
         var t = ctx.currentTime;
         burst(t, dur + 0.04, "bandpass", 220, 3400, 1.4, 0.55, dur * 0.92);
       },
+      rip: function () {                    // the bag tearing open, then crisps tumbling out
+        var c0 = ensure(); if (!c0 || muted || CAPTURE) return;
+        if (c0.state !== "running") c0.resume();
+        var t = ctx.currentTime + 0.01, i;
+        burst(t, 0.34, "highpass", 700, 4200, 0.7, 0.5, 0.012);
+        for (i = 0; i < 16; i++) burst(t + i * 0.02 + Math.random() * 0.008, 0.028, "bandpass", 1500 + Math.random() * 3000, 800, 1.3, 0.55 * (1 - i / 22), 0.002);
+        tone(t + 0.3, "sine", 120, 50, 0.18, 0.5);
+        for (i = 0; i < 26; i++) burst(t + 0.3 + Math.random() * 0.9, 0.01 + Math.random() * 0.02, "bandpass", 2200 + Math.random() * 4500, 1800, 3, 0.08 + Math.random() * 0.16, 0.002);
+      },
       crack: function () {                  // one crisp snapping
         // a crack always follows a press, so wake the audio here; the sound is queued and plays as soon as it is awake
         var c0 = ensure(); if (!c0 || muted || CAPTURE) return;
@@ -620,6 +629,7 @@
       c.wx = range(-0.35, 0.35); c.wy = range(-0.45, 0.45); c.wz = range(-0.25, 0.25);
       if (!c.fly) { c.wx *= 0.3; c.wy *= 0.3; c.wz *= 0.3; }
     }
+    c.pd = rnd() * 0.4; c.pt = range(0.5, 0.9); c.pa = range(0.4, 2.4);      // its turn, speed and arc when the bag is ripped open
     c.ph = rnd() * 6.28; c.bob = TOP ? 0 : range(0.05, 0.22) * (c.fly ? 1 : 0.3);
     crisps.push(c);
   }
@@ -1113,6 +1123,7 @@
   }
 
   var dummy = new THREE.Object3D();
+  var pourAt = null, BAG_Y = 0.2;
 
   /* ---------- what scrolling does to a crisp ---------- */
   var SX = 0, SY = 0, SZ = 0;
@@ -1355,14 +1366,24 @@
       c.rx += c.wx * spin; c.ry += c.wy * spin; c.rz += c.wz * spin;
       c.px = x; c.py = y; c.pz = z;
       var grow = 1;
+      if (pourAt !== null) {                           // spilling out of the bag: from the middle of the screen, up and out, then down to its place
+        var pq = (time - pourAt - c.pd) / c.pt;
+        if (!(pq > 0)) grow = 0;
+        else if (pq < 1) {
+          var pe = 1 - (1 - pq) * (1 - pq) * (1 - pq);
+          x = x * pe; y = BAG_Y + (y - BAG_Y) * pe + Math.sin(pq * 3.1416) * c.pa; z = z * pe + (1 - pe) * 1.5;
+          grow = Math.min(1, pq * 3.5);
+        }
+      }
       if (c.broken && time - c.brokenAt > SHARD_LIFE + 0.25) { c.broken = false; c.bornAt = time; }   // a fresh crisp takes its place
       if (c.bornAt !== undefined) {
         var g = (time - c.bornAt) / 0.5;
         if (g >= 1) c.bornAt = undefined; else { g -= 1; grow = 1 + 2.7 * g * g * g + 1.7 * g * g; }   // pops in with a little overshoot
       }
-      dummy.position.set(x, y, z); dummy.rotation.set(c.rx, c.ry, c.rz); dummy.scale.setScalar(c.broken ? 0.00001 : c.s * grow); dummy.updateMatrix();
+      dummy.position.set(x, y, z); dummy.rotation.set(c.rx, c.ry, c.rz); dummy.position.set(x, y, z); dummy.scale.setScalar(c.broken || grow <= 0 ? 0.00001 : c.s * grow); dummy.updateMatrix();
       meshes[c.v].setMatrixAt(counts[c.v]++, dummy.matrix);
     }
+    if (pourAt !== null && time - pourAt > 2) pourAt = null;
     for (var m = 0; m < meshes.length; m++) meshes[m].instanceMatrix.needsUpdate = true;
 
     // shards of cracked crisps: flyers keep drifting and tumbling, heap pieces drop back down
@@ -1439,32 +1460,61 @@
     if (arguments[0]) return crisps.map(function (c) { return [c.px, c.py, c.pz]; });
     return { cracked: cracked, shards: shards.length, crisps: COUNT, touching: n, deep: deep, geoRadius: geos[0].boundingSphere.radius };
   };
-  /* The first drop waits until its sound can be heard. Browsers only allow audio after a click or key press,
-     so on a first visit the pile waits for one. Scrolling or having the sound switched off starts it silently. */
-  var started = CAPTURE || calm || WARP !== 1 || Sound.muted();
+  /* The intro: a bag of crisps. Ripping it open (a click, which is also what lets the browser play sound)
+     pours the crisps out and brings the headline down. Scrolling instead opens it without sound. */
+  var started = CAPTURE || calm || WARP !== 1 || window.scrollY > 20;
   var startedAt = 0, TOUCH = window.matchMedia("(pointer: coarse)").matches;
   var cueText = document.querySelector(".hero-cue span"), cueOld = cueText ? cueText.textContent : "";
-  function start() {
+  var bag = null;
+  function bagSVG() {
+    var crimp = "", x;
+    for (x = 30; x < 176; x += 7) crimp += '<path d="M' + x + ' 9v17M' + x + ' 255v17" stroke="#1A0703" stroke-width="1.6" opacity=".45"/>';
+    return '<svg viewBox="-8 -4 216 288" aria-hidden="true">' +
+      '<rect x="24" y="7" width="152" height="21" rx="3" fill="#F4EFE2" stroke="#1A0703" stroke-width="5"/>' +
+      '<rect x="24" y="253" width="152" height="21" rx="3" fill="#F4EFE2" stroke="#1A0703" stroke-width="5"/>' + crimp +
+      '<path d="M24 27C8 90 8 190 24 254L176 254C192 190 192 90 176 27Z" fill="#D42A12" stroke="#1A0703" stroke-width="5" stroke-linejoin="round"/>' +
+      '<path d="M14 168C60 140 140 140 186 168L187 214C140 190 60 190 13 214Z" fill="#A31708"/>' +
+      '<path d="M38 40C24 96 24 188 38 242C33 190 35 96 52 40Z" fill="#fff" opacity=".3"/>' +
+      '<g transform="rotate(-7 100 108)"><text x="100" y="118" text-anchor="middle" font-family="\'Bagel Fat One\',\'Arial Black\',sans-serif" font-size="31" fill="#FFFAF0" stroke="#1A0703" stroke-width="7" stroke-linejoin="round" paint-order="stroke">crunchrank</text></g>' +
+      '<g transform="translate(150 62) rotate(12)"><polygon points="0,-25 7,-12 21,-14 14,-1 24,9 10,11 8,25 -3,15 -16,21 -14,7 -25,-2 -12,-8 -13,-22" fill="#FFC629" stroke="#1A0703" stroke-width="3.5" stroke-linejoin="round"/>' +
+      '<text y="4" text-anchor="middle" font-family="\'Bricolage Grotesque\',system-ui,sans-serif" font-weight="800" font-size="9.5" fill="#1A0703">paprika</text></g>' +
+      '<g stroke="#1A0703" stroke-width="3.5"><ellipse cx="82" cy="206" rx="25" ry="17" fill="#F2AE35" transform="rotate(-18 82 206)"/><ellipse cx="122" cy="200" rx="23" ry="16" fill="#F9C54E" transform="rotate(20 122 200)"/><ellipse cx="102" cy="222" rx="26" ry="16" fill="#F2AE35" transform="rotate(4 102 222)"/></g>' +
+      '<g fill="#D42A12"><circle cx="76" cy="203" r="2"/><circle cx="90" cy="211" r="1.7"/><circle cx="124" cy="197" r="2"/><circle cx="112" cy="204" r="1.6"/><circle cx="98" cy="224" r="2"/><circle cx="112" cy="220" r="1.7"/></g>' +
+      "</svg>";
+  }
+  function begin(withSound) {
     if (started) return;
     started = true; startedAt = performance.now();
+    tl = -0.5; pourAt = time;                         // the crisps get half a second to spill before the headline starts to fall
+    if (withSound) Sound.rip();
     if (cueText) cueText.textContent = cueOld;
     document.documentElement.classList.remove("waiting");
+    if (bag) { bag.classList.add("ripped"); bag.disabled = true; var old = bag; setTimeout(function () { old.remove(); }, 1100); bag = null; }
   }
-  function soundChanged() {
-    if (Sound.running()) start();
-    document.dispatchEvent(new Event("crunch-sound"));
-  }
+  function soundChanged() { document.dispatchEvent(new Event("crunch-sound")); }
+  Sound.watch(soundChanged);
   if (!started) {
-    if (!Sound.watch(soundChanged)) started = true;
-    else if (Sound.running()) started = true;
-    else {
-      document.documentElement.classList.add("waiting");
-      if (cueText) cueText.textContent = TOUCH ? "Tap anywhere to drop in" : "Click anywhere to drop in";
-      document.querySelector(".hero-cue").addEventListener("click", function (ev) { if (!started || performance.now() - startedAt < 400) ev.preventDefault(); });
-      ["wheel", "touchmove", "scroll"].forEach(function (ev) { window.addEventListener(ev, start, { passive: true, once: true }); });
-      if (window.scrollY > 20) start();
-    }
-  } else Sound.watch(soundChanged);
+    pourAt = Infinity;                                // nothing is out of the bag yet
+    document.documentElement.classList.add("waiting");
+    if (cueText) cueText.textContent = TOUCH ? "Tap the bag to rip it open" : "Click the bag to rip it open";
+    bag = document.createElement("button");
+    bag.type = "button"; bag.className = "bag-intro"; bag.setAttribute("aria-label", "Rip the bag of crisps open");
+    var zig = [], zi, zn = 11;                        // one jagged tear line shared by both halves
+    for (zi = 0; zi <= zn; zi++) zig.push([(zi / zn) * 100, 33 + (zi / zn) * 9 + (zi % 2 ? 3.2 : -3.2)]);
+    var down = zig.map(function (q) { return q[0].toFixed(1) + "% " + q[1].toFixed(1) + "%"; });
+    var art = bagSVG();
+    bag.innerHTML = '<span class="bag-burst"></span>' +
+      '<span class="bag-half bag-top" style="clip-path:polygon(0 0,100% 0,' + down.slice().reverse().join(",") + ')">' + art + "</span>" +
+      '<span class="bag-half bag-bottom" style="clip-path:polygon(' + down.join(",") + ',100% 100%,0 100%)">' + art + "</span>";
+    document.querySelector(".hero-stage").appendChild(bag);
+    window.addEventListener("click", function (ev) {  // a click anywhere on the hero rips it too, so nobody has to aim
+      if (started || (ev.target.closest && ev.target.closest(".nav"))) return;
+      if (ev.target.closest && ev.target.closest(".hero-cue")) ev.preventDefault();
+      begin(true);
+    }, true);
+    document.querySelector(".hero-cue").addEventListener("click", function (ev) { if (performance.now() - startedAt < 500) ev.preventDefault(); });
+    ["wheel", "touchmove", "scroll"].forEach(function (ev) { window.addEventListener(ev, function () { begin(false); }, { passive: true, once: true }); });
+  }
   if (calm && !CAPTURE) settle(); else reset();
   if (CAPTURE) calm = false;
   document.documentElement.classList.add("has-scene");
