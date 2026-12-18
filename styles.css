@@ -206,6 +206,7 @@ a { color: inherit; }
   position: relative;
   width: min(62vw, 42vh, 330px);
   aspect-ratio: 216 / 288;
+  cursor: pointer;
   padding: 0; border: 0; background: none;
   animation: bag-idle 2.6s ease-in-out infinite;
   transition: scale .25s var(--spring);
@@ -236,13 +237,27 @@ a { color: inherit; }
 @keyframes rip-top { 18% { transform: translate(-4%, -9%) rotate(-9deg); } to { transform: translate(-70vw, -85vh) rotate(-75deg); } }
 @keyframes rip-bottom { 18% { transform: translate(3%, 5%) rotate(5deg); } to { transform: translate(45vw, 105vh) rotate(60deg); } }
 @keyframes rip-burst { 0% { scale: .2; opacity: 1; } 60% { opacity: 1; } to { scale: 1; opacity: 0; } }
+.bag-pick {
+  position: absolute; left: 50%; bottom: calc(5rem + 100lvh - 100svh); translate: -50% 0;
+  display: flex; align-items: center; gap: .25rem;
+  padding: .3rem; border-radius: 999px;
+  background: var(--ink); color: var(--cream);
+  font-size: var(--step--1); font-weight: 600; white-space: nowrap;
+}
+.bag-pick-label { padding: 0 .4rem 0 .8rem; color: var(--page); font-weight: 800; }
+.bag-pick-name { padding: 0 .9rem 0 .5rem; min-width: 9.5em; }
+.bag-pick button { width: 2.2rem; height: 2.2rem; border: 0; border-radius: 50%; background: transparent; color: inherit; font-weight: 800; }
+.bag-pick button:hover { background: #4a1a0c; }
+.bag-pick button[aria-pressed="true"] { background: var(--red); }
+.bag-pick :focus-visible { outline-color: var(--cream); }
+@media (max-width: 480px) { .bag-pick-name { display: none; } .bag-pick-label { padding-right: .2rem; } }
 .waiting .hero-cue svg { display: none; }
 .waiting .hero-cue { padding-right: 1.4rem; background: var(--red); border: var(--line); }
 .scrolled .hero-cue { opacity: 0; translate: -50% 1rem; pointer-events: none; }
 @keyframes nudge { 50% { transform: translateY(4px); } }
 
 /* recording mode (?capture): the bare scene */
-.capture .nav, .capture .hero-cue, .capture .bag-intro, .capture main, .capture .finale { display: none; }
+.capture .nav, .capture .hero-cue, .capture .bag-intro, .capture .bag-pick, .capture main, .capture .finale { display: none; }
 
 /* ---------- Sections ---------- */
 
