@@ -739,7 +739,7 @@
       soundLabel(); setTimeout(soundLabel, 150);
       if (window.CRUNCH.soundOn()) window.CRUNCH.crack();
     });
-    $("drop-again").addEventListener("click", function () { window.CRUNCH.drop(); });
+    if ($("drop-again")) $("drop-again").addEventListener("click", function () { window.CRUNCH.drop(); });
   }
   if (window.CRUNCH) wire(); else document.addEventListener("crunch-ready", wire, { once: true });
 

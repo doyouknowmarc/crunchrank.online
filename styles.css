@@ -666,7 +666,7 @@ button.tier-letter { border: 0; border-right: var(--line); border-radius: 0; cur
 .btn-big { font-size: var(--step-1); padding: 1rem 2rem; }
 .finale-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .9rem; }
 html:not(.has-scene) #drop-again { display: none; }
-.finale-foot > p { max-width: 60ch; padding: .6rem 1rem; background: var(--ink); color: var(--cream); border-radius: 12px; font-size: var(--step--1); }
+.finale-note { max-width: 60ch; padding: .3rem .9rem; background: var(--cream); color: var(--ink); border-radius: 999px; font-size: .78rem; opacity: .92; }
 .finale :focus-visible { outline-offset: 5px; }
 
 /* ---------- Detail sheet ---------- */
