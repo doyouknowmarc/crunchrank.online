@@ -1,0 +1,8 @@
+{
+  "name": "crunchrank-tasting",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "22.x" },
+  "scripts": { "dev": "node dev.mjs" },
+  "dependencies": { "@vercel/blob": "^3.0.1" }
+}
