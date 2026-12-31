@@ -1,4 +1,4 @@
-/* Placeholder data. Replace scores, notes and pictures with the real thing.
+/* Placeholder data, except the bags with panel: true at the end. Replace scores, notes and pictures with the real thing.
    flavour: "salt" | "paprika" | "mixed"
    shape:   "bag" | "tube"
    price, amount, avail: scores out of ten (10 = cheap, full bag, sold everywhere)
@@ -28,5 +28,42 @@ window.CRISPS = [
   { id: "tyrrells-sweet-chilli", name: "Sweet Chilli & Red Pepper", brand: "Tyrrells", flavour: "mixed", country: "United Kingdom", cut: "Kettle cooked", price: 5.5, amount: 7.0, avail: 6.2, reach: "few", where: "UK, plus export shelves abroad", taste: 8.6, crunch: 9.4, c1: "#B5252E", c2: "#F2D7A0", note: "Sticky-sweet at first, warm at the end. The heavy crunch stops it from tasting like a sauce sachet." },
   { id: "chipsfrisch-oriental", name: "Chipsfrisch Oriental", brand: "funny-frisch", flavour: "mixed", country: "Germany", cut: "Thin cut", price: 7.5, amount: 7.8, avail: 6.2, reach: "few", where: "Germany and Austria", taste: 8.5, crunch: 8.7, c1: "#7B2D8E", c2: "#FFD23F", note: "Cumin, coriander and a little chilli. Odd for the first three crisps, then the bag is empty." },
   { id: "pringles-sour-cream", name: "Sour Cream & Onion", brand: "Pringles", flavour: "mixed", country: "Belgium", cut: "Stacked", shape: "tube", price: 6.4, amount: 6.8, avail: 9.8, reach: "world", where: "Almost everywhere", taste: 8.1, crunch: 8.6, c1: "#2E8B3D", c2: "#FFF4DC", note: "The best thing in a tube. Tangy, oniony and very moreish, with the usual tidy snap." },
-  { id: "walkers-cheese-onion", name: "Cheese & Onion", brand: "Walkers", flavour: "mixed", country: "United Kingdom", cut: "Thin cut", price: 7.8, amount: 6.0, avail: 5.0, reach: "one", where: "United Kingdom", taste: 8.0, crunch: 7.6, c1: "#1F5FBF", c2: "#F7B52C", note: "A British institution. Big flavour, soft bite, and breath you will need to apologise for." }
+  { id: "walkers-cheese-onion", name: "Cheese & Onion", brand: "Walkers", flavour: "mixed", country: "United Kingdom", cut: "Thin cut", price: 7.8, amount: 6.0, avail: 5.0, reach: "one", where: "United Kingdom", taste: 8.0, crunch: 7.6, c1: "#1F5FBF", c2: "#F7B52C", note: "A British institution. Big flavour, soft bite, and breath you will need to apologise for." },
+
+  /* ---------- Our first real tasting ----------
+     Add new bags at the end: shared tier-list links store positions in this list.
+     panel:   taste and crunch come from the tasting (see tasting/); until published the bag is unranked
+     photo:   cut-out photo, 600 x 840
+     price, amount, avail: set by us from the facts, on the same scale as above. Price from the
+              price per 100 g (0.50 euro = 9.7, 0.60 euro = 9.5), amount from the weight
+              (300 g = 9, 250 g = 8.5), avail from where the shop exists.
+     facts:   from the pack, the shop's listing and Open Food Facts, looked up on 31 December 2026 */
+  { id: "snackfun-chips-salz", name: "Chips Salz", brand: "Snack Fun", flavour: "salt", country: "Austria", cut: "Thin cut", price: 9.5, amount: 8.5, avail: 4.0, reach: "one", where: "Austria (Hofer)", c1: "#EE8A1C", c2: "#D42A12", panel: true, photo: "tasting/bags/snackfun-chips-salz.webp",
+    shop: { name: "Hofer", url: "https://www.hofer.at/de/p.snack-fun-chips-salz.000000000155682002.html" },
+    note: "The plain salted bag from Hofer, the Austrian Aldi. Made with potatoes from Austrian farmers.",
+    facts: { weight: "250 g", price: "€1.49 at Hofer (€0.60 per 100 g)", label: "Potatoes from Austrian farmers", ingredients: "Potatoes, sunflower oil, salt (1.45%)", per100: { kcal: 522, fat: 33, sat: 3, carbs: 49, sugar: 0.6, protein: 5.7, salt: 1.45 }, source: "pack, hofer.at, Open Food Facts 4099200047010" } },
+  { id: "snackfun-chips-paprika", name: "Chips Paprika", brand: "Snack Fun", flavour: "paprika", country: "Austria", cut: "Thin cut", price: 9.5, amount: 8.5, avail: 4.0, reach: "one", where: "Austria (Hofer)", c1: "#1C7A45", c2: "#D42A12", panel: true, photo: "tasting/bags/snackfun-chips-paprika.webp",
+    shop: { name: "Hofer", url: "https://www.hofer.at/de/p.snack-fun-chips-paprika.000000000155682001.html" },
+    note: "Hofer's own paprika crisps, made with potatoes from Austrian farmers and seasoned with a little smoke, onion and apricot powder.",
+    facts: { weight: "250 g", price: "€1.49 at Hofer (€0.60 per 100 g)", label: "Potatoes from Austrian farmers", ingredients: "Potatoes (63%), sunflower and rapeseed oil, salt, paprika powder (1.3%), natural flavouring, sugar, onion powder, tomato powder, rice flour, smoke flavouring, apricot powder, chilli powder, garlic powder, citric acid, spices, paprika extract", per100: { kcal: 513, fat: 32, sat: 3, carbs: 49, sugar: 2.8, protein: 5.8, salt: 1.5 }, source: "pack, hofer.at, Open Food Facts 4099200047041" } },
+  { id: "sbudget-chips-gesalzen", name: "Kartoffel-Chips gesalzen", brand: "S-Budget", flavour: "salt", country: "Austria", cut: "Thin cut", price: 9.5, amount: 9.0, avail: 4.0, reach: "one", where: "Austria (Spar, Interspar)", c1: "#E9E4DA", c2: "#0E7A34", ink: "#0E7A34", panel: true, photo: "tasting/bags/sbudget-chips-gesalzen.webp",
+    shop: { name: "Spar", url: "https://www.spar.at/produktwelt/s-budget-kartoffel-chips-gesalzen-p2020002478148" },
+    note: "Spar's budget bag: potatoes, oil, salt and nothing to hide behind. 300 g, without palm oil.",
+    facts: { weight: "300 g", price: "€1.79 at Spar (€0.60 per 100 g)", label: "No palm oil, vegan", ingredients: "Potatoes (65%), sunflower and rapeseed oil, non-iodised salt, antioxidant (tocopherol-rich extract). May contain traces of milk.", per100: { kcal: 537, fat: 34, sat: 2.6, carbs: 50, sugar: 0.5, protein: 5.6, salt: 1.57 }, source: "pack, spar.at, Open Food Facts 9100000831701" } },
+  { id: "sbudget-chips-paprika", name: "Kartoffel-Chips Paprika", brand: "S-Budget", flavour: "paprika", country: "Austria", cut: "Thin cut", price: 9.5, amount: 9.0, avail: 4.0, reach: "one", where: "Austria (Spar, Interspar)", c1: "#E9E4DA", c2: "#D42A12", ink: "#D42A12", panel: true, photo: "tasting/bags/sbudget-chips-paprika.webp",
+    shop: { name: "Spar", url: "https://www.spar.at/produktwelt/s-budget-kartoffelchips-paprikageschmack-p2020003811104" },
+    note: "Spar's budget paprika bag. The seasoning mixes paprika, tomato and onion with a pinch of chipotle.",
+    facts: { weight: "300 g", price: "€1.79 at Spar (€0.60 per 100 g)", label: "No palm oil", ingredients: "Potatoes (62%), vegetable oils, spices including paprika, tomato, onion and chipotle powder (short version of the list)", per100: { kcal: 532, fat: 33, sat: 2.5, carbs: 51, sugar: 2.5, protein: 5.6, salt: 1.3 }, source: "pack, spar.at, Open Food Facts 9100000907260" } },
+  { id: "snackday-tortilla-gesalzen", name: "Tortilla Chips gesalzen", brand: "Snack Day", flavour: "salt", country: "Belgium", cut: "Corn tortilla", price: 9.7, amount: 9.0, avail: 8.0, reach: "europe", where: "Lidl shops across Europe", c1: "#6DB6E3", c2: "#14182B", panel: true, photo: "tasting/bags/snackday-tortilla-gesalzen.webp",
+    shop: { name: "Lidl", url: "https://www.lidl.at/" },
+    note: "Lidl's plain corn triangles: corn, sunflower oil and salt.",
+    facts: { weight: "300 g", price: "€1.49 at Lidl Germany (€0.50 per 100 g)", nutriScore: "C (on the pack)", label: "Gluten free", ingredients: "Corn (77%), sunflower oil (22%), salt", per100: { kcal: 481, fat: 22.2, sat: 2.1, carbs: 59.6, sugar: 0.6, protein: 7.8, salt: 0.9 }, source: "pack, Lidl Germany, Open Food Facts 4056489452379 (the 150 g bag)" } },
+  { id: "snackday-tortilla-paprika", name: "Tortilla Chips Paprika", brand: "Snack Day", flavour: "paprika", country: "Belgium", cut: "Corn tortilla", price: 9.7, amount: 9.0, avail: 8.0, reach: "europe", where: "Lidl shops across Europe", c1: "#C4162A", c2: "#14182B", panel: true, photo: "tasting/bags/snackday-tortilla-paprika.webp",
+    shop: { name: "Lidl", url: "https://www.lidl.at/" },
+    note: "Lidl's corn triangles with paprika, tomato and onion.",
+    facts: { weight: "300 g", price: "€1.49 at Lidl Germany (€0.50 per 100 g)", nutriScore: "C (on the pack)", label: "Gluten free, contains milk", ingredients: "Corn flour (74%), sunflower oil, salt, paprika powder (0.9%), sugar, tomato powder, flavourings, maltodextrin, onion powder, hydrolysed corn protein, fructose, spice extracts, potassium chloride, lactose (milk), buttermilk powder (milk), citric acid, malic acid", per100: { kcal: 472, fat: 20, sat: 2, carbs: 64.4, sugar: 2.5, protein: 6.6, salt: 1.57 }, source: "pack, Lidl Germany, Open Food Facts 20045470" } },
+  { id: "snackday-tortilla-nacho-cheese", name: "Tortilla Chips Nacho Cheese", brand: "Snack Day", flavour: "mixed", country: "Belgium", cut: "Corn tortilla", price: 9.7, amount: 9.0, avail: 8.0, reach: "europe", where: "Lidl shops across Europe", c1: "#E2521D", c2: "#14182B", panel: true, photo: "tasting/bags/snackday-tortilla-nacho-cheese.webp",
+    shop: { name: "Lidl", url: "https://www.lidl.at/" },
+    note: "Lidl's cheese-flavoured corn triangles. The label puts the cheese itself at 0.7%.",
+    facts: { weight: "300 g", price: "€1.49 at Lidl Germany (€0.50 per 100 g)", nutriScore: "C (on the pack)", label: "Gluten free, contains milk", ingredients: "Corn (73%), sunflower oil (21%), whey permeate (milk), cheese powder preparation (milk, 0.7% cheese), sweet whey powder (milk), salt, sugar, dextrose, spices, caramelised sugar, carob powder, flavouring (milk), citric acid", per100: { kcal: 476, fat: 21.7, sat: 2.4, carbs: 59.4, sugar: 3.3, protein: 7.9, salt: 1.38 }, source: "pack, Lidl Germany, Open Food Facts 4056489462903" } }
 ];

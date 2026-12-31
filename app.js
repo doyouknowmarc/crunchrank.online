@@ -36,7 +36,7 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch];
     });
   };
-  var fmt = function (n) { return n.toFixed(1); };
+  var fmt = function (n) { return n == null ? "–" : n.toFixed(1); };
   var calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function overallOf(o) {
@@ -53,9 +53,15 @@
   function saveMine() { try { localStorage.setItem(STORE, JSON.stringify(mine)); } catch (e) { /* private mode: lasts until the tab closes */ } }
   function mineFor(id) { for (var i = 0; i < mine.length; i++) if (mine[i].id === id) return mine[i]; return null; }
 
+  /* Bags with panel: true get taste and crunch from our own tasting. Until those results are
+     published they have no score: they are on the shelf, but not on the leaderboard. */
+  var panel = {};
   var crisps = [], byId = {};
   function build() {
-    crisps = window.CRISPS.map(function (c) { return Object.assign({}, c); });
+    crisps = window.CRISPS.map(function (c) {
+      var got = c.panel && panel[c.id];
+      return Object.assign({}, c, got ? { taste: got.taste, crunch: got.crunch, tasters: got.n } : null);
+    });
     mine.forEach(function (m) {              // bags you added yourself join the board with your scores
       if (!m.bag) return;
       var look = NEW_LOOK[m.bag.flavour] || NEW_LOOK.mixed;
@@ -64,9 +70,10 @@
     });
     byId = {};
     crisps.forEach(function (c) {
-      c.overall = overallOf(c);
-      c.tier = tierOf(c.overall);
-      c.buy = "https://www.amazon.de/s?k=" + encodeURIComponent(c.brand + " " + c.name + " chips");
+      c.pending = c.taste == null || c.crunch == null;
+      c.overall = c.pending ? null : overallOf(c);
+      c.tier = c.pending ? "?" : tierOf(c.overall);
+      c.buy = c.shop ? c.shop.url : "https://www.amazon.de/s?k=" + encodeURIComponent(c.brand + " " + c.name + " chips");
       c.you = c.added ? null : mineFor(c.id);
       byId[c.id] = c;
     });
@@ -105,7 +112,8 @@
     return out;
   }
 
-  function packSVG(c) {
+  function packSVG(c) {                      // a cut-out photo when we have one, a drawn placeholder when we do not
+    if (c.photo) return '<img class="bag" src="' + c.photo + '" width="600" height="840" loading="lazy" draggable="false" alt="' + esc(c.brand + " " + c.name) + ' pack">';
     var id = "p" + (++uid);
     var ink = c.ink || "#FFF8E8";
     var dark = shade(c.c1, -0.38), light = shade(c.c1, 0.28);
@@ -192,7 +200,7 @@
   /* ---------- Rendering ---------- */
 
   function matches(c) {
-    return (state.flavour === "all" || c.flavour === state.flavour) && (state.reach === "all" || c.reach === state.reach);
+    return !c.pending && (state.flavour === "all" || c.flavour === state.flavour) && (state.reach === "all" || c.reach === state.reach);
   }
   function current() {
     var k = state.sort;
@@ -202,6 +210,10 @@
   function flavourTag(c) { return '<span class="tag"><span class="dot ' + c.flavour + '"></span>' + esc(FLAVOUR_NAME[c.flavour]) + "</span>"; }
   function reachTag(c) { return '<span class="tag reach-' + c.reach + '" title="' + esc(c.where || "") + '">' + esc(REACH_NAME[c.reach]) + "</span>"; }
   function yoursTag(c) { return c.added ? '<span class="tag yours">Added by you</span>' : c.you ? '<span class="tag yours">You: ' + fmt(overallOf(c.you.scores)) + "</span>" : ""; }
+  function panelTag(c) { return c.pending ? '<span class="tag tasting">Tasting in progress</span>' : c.tasters ? '<span class="tag tasting">Tasted by ' + c.tasters + (c.tasters === 1 ? " person" : " people") + "</span>" : ""; }
+  function buyLink(c, quiet, long) {
+    return '<a class="buy' + (quiet ? " quiet" : "") + '" href="' + c.buy + '" target="_blank" rel="noopener">' + (c.shop ? "See it at " + esc(c.shop.name) : long || "Buy") + "</a>";
+  }
 
   function chipRow(el, items, attr, value, counter) {
     el.innerHTML = items.map(function (f) {
@@ -241,8 +253,8 @@
         '<span class="pod-brand">' + esc(c.brand) + "</span>" +
         '<strong class="pod-score" aria-label="' + (shown === "overall" ? "Overall" : SORTS.filter(function (s) { return s.key === shown; })[0].label) + " " + fmt(c[shown]) + '">' + fmt(c[shown]) + "</strong>" +
         '<div class="pod-radar">' + radar(c) + "</div>" +
-        '<div class="pod-tags">' + flavourTag(c) + reachTag(c) + yoursTag(c) + "</div>" +
-        '<a class="buy" href="' + c.buy + '" target="_blank" rel="noopener">Buy this bag</a>' +
+        '<div class="pod-tags">' + flavourTag(c) + reachTag(c) + panelTag(c) + yoursTag(c) + "</div>" +
+        buyLink(c, false, "Buy this bag") +
         "</li>";
     }).join("");
 
@@ -251,10 +263,10 @@
         '<span class="row-rank">' + (i + 4) + "</span>" +
         '<button class="row-bag" type="button" data-open="' + c.id + '" aria-label="Details for ' + esc(c.brand + " " + c.name) + '">' + packSVG(c) + "</button>" +
         '<div class="row-id"><button class="row-name" type="button" data-open="' + c.id + '">' + esc(c.name) + "</button>" +
-        '<span class="row-meta">' + esc(c.brand) + " " + flavourTag(c) + reachTag(c) + yoursTag(c) + "</span></div>" +
+        '<span class="row-meta">' + esc(c.brand) + " " + flavourTag(c) + reachTag(c) + panelTag(c) + yoursTag(c) + "</span></div>" +
         minis(c) +
         '<strong class="row-score" aria-label="Overall ' + fmt(c.overall) + '">' + fmt(c.overall) + "</strong>" +
-        '<a class="buy quiet" href="' + c.buy + '" target="_blank" rel="noopener">Buy</a>' +
+        buyLink(c, true) +
         "</li>";
     }).join("");
     $("board-more").textContent = "See all " + crisps.length + " bags";
@@ -350,7 +362,7 @@
   });
   $("maker-ours").addEventListener("click", function () {
     list = emptyList(); picked = null;
-    crisps.slice().sort(function (a, b) { return b.overall - a.overall; }).forEach(function (c) { list[c.tier].push(c.id); });
+    crisps.filter(function (c) { return !c.pending; }).sort(function (a, b) { return b.overall - a.overall; }).forEach(function (c) { list[c.tier].push(c.id); });
     saveList(); renderTiers();
   });
   $("maker-clear").addEventListener("click", function () { list = emptyList(); picked = null; saveList(); renderTiers(); });
@@ -360,6 +372,7 @@
     return new Promise(function (res) {
       var img = new Image();
       img.onload = function () { res(img); }; img.onerror = function () { res(null); };
+      if (c.photo) { img.src = c.photo; return; }
       img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(packSVG(c).replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="560" '));
     });
   }
@@ -469,26 +482,37 @@
 
   /* ---------- Detail sheet ---------- */
 
+  /* What the pack and the shop's listing say. Only facts we have are shown. */
+  var NUTRI = [["kcal", "Energy", " kcal"], ["fat", "Fat", " g"], ["sat", "of which saturated", " g"], ["carbs", "Carbohydrates", " g"], ["sugar", "of which sugars", " g"], ["protein", "Protein", " g"], ["salt", "Salt", " g"]];
+  function labelFacts(c) {
+    var f = c.facts; if (!f) return "";
+    var line = function (k, v) { return v ? "<div><dt>" + k + "</dt><dd>" + esc(v) + "</dd></div>" : ""; };
+    return '<details class="facts"><summary>What the label says</summary><dl>' + line("Weight", f.weight) + line("Price", f.price) + line("Nutri-Score", f.nutriScore) + line("Good to know", f.label) + line("Ingredients", f.ingredients) + "</dl>" +
+      (f.per100 ? "<h3>Per 100 g</h3><dl>" + NUTRI.map(function (n) { return f.per100[n[0]] == null ? "" : line(n[1], f.per100[n[0]] + n[2]); }).join("") + "</dl>" : "") +
+      '<p class="facts-source">Source: ' + esc(f.source) + "</p></details>";
+  }
+
   function openSheet(id) {
     var c = byId[id];
     if (!c) return;
-    var rank = crisps.slice().sort(function (a, b) { return b.overall - a.overall; }).indexOf(c) + 1;
+    var scored = crisps.filter(function (x) { return !x.pending; }).sort(function (a, b) { return b.overall - a.overall; }), rank = scored.indexOf(c) + 1;
     var you = c.you && c.you.scores;
     $("sheet-body").innerHTML =
-      '<div class="sheet-pic">' + packSVG(c) + radar(c, you) + "</div>" +
+      '<div class="sheet-pic">' + packSVG(c) + (c.pending ? "" : radar(c, you)) + "</div>" +
       '<div class="sheet-info">' +
-      '<p class="sheet-rank"><span class="tier-badge" data-tier="' + c.tier + '">' + c.tier + "</span> Rank " + rank + " of " + crisps.length + "</p>" +
+      '<p class="sheet-rank"><span class="tier-badge" data-tier="' + c.tier + '">' + c.tier + "</span> " + (c.pending ? "Not ranked yet: our panel is tasting it" : "Rank " + rank + " of " + scored.length) + "</p>" +
       '<h2 class="sheet-name" id="sheet-name">' + esc(c.name) + "</h2>" +
       '<p class="sheet-brand">' + esc(c.brand) + "</p>" +
       '<dl class="sheet-scores">' + CRIT.map(function (k) {
-        return "<div><dt>" + k.label + '</dt><span class="mini-track"><span class="mini-fill" style="--v:' + c[k.key] + '"></span></span><dd>' + fmt(c[k.key]) + "</dd></div>";
+        return "<div><dt>" + k.label + '</dt><span class="mini-track"><span class="mini-fill" style="--v:' + (c[k.key] || 0) + '"></span></span><dd>' + fmt(c[k.key]) + "</dd></div>";
       }).join("") +
       '<div class="total"><dt>Overall</dt><dd>' + fmt(c.overall) + "</dd></div></dl>" +
       '<p class="sheet-note">' + esc(c.note) + "</p>" +
-      '<div class="sheet-facts">' + flavourTag(c) + reachTag(c) + '<span class="tag">' + esc(c.cut) + "</span>" +
+      '<div class="sheet-facts">' + flavourTag(c) + reachTag(c) + panelTag(c) + '<span class="tag">' + esc(c.cut) + "</span>" +
       (c.where ? '<span class="tag">Sold in: ' + esc(c.where) + "</span>" : "") + "</div>" +
+      labelFacts(c) +
       (you ? '<p class="sheet-yours">Your rating: ' + fmt(overallOf(you)) + ". It is the dashed shape on the chart.</p>" : "") +
-      '<div class="sheet-actions"><a class="buy" href="' + c.buy + '" target="_blank" rel="noopener">Buy this bag on Amazon</a>' +
+      '<div class="sheet-actions">' + buyLink(c, false, "Buy this bag on Amazon") +
       '<button class="btn btn-quiet" type="button" data-rate="' + c.id + '">' + (you || c.added ? "Change my rating" : "Rate this bag") + "</button></div>" +
       "</div>";
     $("sheet").showModal();
@@ -635,7 +659,7 @@
     var k = shelf.sort;
     list.sort(k === "name" || k === "brand"
       ? function (a, b) { return a[k].localeCompare(b[k]) || a.name.localeCompare(b.name); }
-      : function (a, b) { return b[k] - a[k] || b.overall - a.overall; });
+      : function (a, b) { return a.pending - b.pending || b[k] - a[k] || b.overall - a.overall; });
     $("shelf").innerHTML = list.map(function (c) {
       var extra = k !== "overall" && k !== "name" && k !== "brand" ? CRIT.filter(function (x) { return x.key === k; })[0] : null;
       return '<li class="card">' +
@@ -643,9 +667,9 @@
         '<span class="tier-badge" data-tier="' + c.tier + '">' + c.tier + "</span></button>" +
         '<div class="card-body"><span class="card-brand">' + esc(c.brand) + "</span>" +
         '<button class="card-name" type="button" data-open="' + c.id + '">' + esc(c.name) + "</button>" +
-        '<div class="card-score"><strong>' + fmt(c.overall) + "</strong><span>overall" + (extra ? ", " + extra.label.toLowerCase() + " " + fmt(c[extra.key]) : "") + "</span></div>" +
-        '<div class="card-tags">' + flavourTag(c) + reachTag(c) + yoursTag(c) + "</div>" +
-        '<a class="buy quiet" href="' + c.buy + '" target="_blank" rel="noopener">Buy</a></div></li>';
+        (c.pending ? "" : '<div class="card-score"><strong>' + fmt(c.overall) + "</strong><span>overall" + (extra ? ", " + extra.label.toLowerCase() + " " + fmt(c[extra.key]) : "") + "</span></div>") +
+        '<div class="card-tags">' + flavourTag(c) + reachTag(c) + panelTag(c) + yoursTag(c) + "</div>" +
+        buyLink(c, true) + "</div></li>";
     }).join("");
     $("shelf-count").textContent = list.length === crisps.length ? "All " + crisps.length + " bags" : list.length + " of " + crisps.length + " bags";
     $("shelf-empty").hidden = list.length > 0;
@@ -745,4 +769,13 @@
 
   if (window.matchMedia("(pointer: coarse)").matches) { var cue = document.querySelector(".hero-cue span"); if (cue) cue.textContent = "Tap a crisp to crack it, scroll to dig in"; }
   fillBagSelect(""); renderRadios(); liveScores(); renderAll(); renderMine(); watch();
+
+  /* Published tasting results. If the request fails the bags simply stay "in progress". */
+  (function () {
+    var url = (window.CRUNCH_CONFIG || {}).panelUrl; if (!url || !window.fetch) return;
+    fetch(url).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (!d || !d.bags || !Object.keys(d.bags).length) return;
+      panel = d.bags; build(); renderAll();
+    }).catch(function () { /* offline or blocked */ });
+  })();
 })();
